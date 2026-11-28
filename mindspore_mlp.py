@@ -111,6 +111,7 @@ def train_mlp(X_train, y_train, X_val, y_val, X_test, y_test, n_features):
             hidden2=cfg["hidden2"],
             dropout=cfg["dropout"],
         )
+        # 损失函数
         loss_fn = nn.HuberLoss(delta=1.0)
         optimizer = nn.Adam(net.trainable_params(), learning_rate=cfg["lr"], weight_decay=1e-5)
         train_cell = nn.TrainOneStepCell(nn.WithLossCell(net, loss_fn), optimizer)
