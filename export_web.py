@@ -295,6 +295,37 @@ function adviceOf(pm){
   return '避免外出，开启空气净化设备，做好个人防护。';
 }
 
+function adviceSmart(pm, temp, precip, wind, hum){
+  const p = (precip === null || precip === undefined || isNaN(precip)) ? 0 : Number(precip);
+  const t = (temp === null || temp === undefined || isNaN(temp)) ? null : Number(temp);
+  const w = (wind === null || wind === undefined || isNaN(wind)) ? null : Number(wind);
+  const h = (hum === null || hum === undefined || isNaN(hum)) ? null : Number(hum);
+  const parts = [];
+  if (pm <= 35) parts.push('空气质量优，适合户外活动');
+  else if (pm <= 75) parts.push('空气质量良，敏感人群减少长时间剧烈运动');
+  else if (pm <= 115) parts.push('轻度污染，敏感人群减少外出并佩戴口罩');
+  else if (pm <= 150) parts.push('中度污染，建议减少户外活动，外出戴口罩');
+  else if (pm <= 250) parts.push('重度污染，尽量留在室内并关闭门窗');
+  else parts.push('严重污染，避免外出并开启空气净化设备');
+  if (p > 10) parts.push('大雨，尽量不外出，注意路面积水');
+  else if (p > 2) parts.push('有雨，出门带伞并穿防滑鞋');
+  else if (p > 0) parts.push('零星降水，建议随身带伞');
+  else parts.push('无降水');
+  if (t !== null) {
+    if (t <= 0) parts.push('气温极低，注意防寒保暖');
+    else if (t <= 10) parts.push('气温偏低，出门添衣');
+    else if (t <= 28) parts.push('气温舒适');
+    else if (t <= 35) parts.push('天气偏热，注意补水防晒');
+    else parts.push('高温天气，避免午后户外活动');
+  }
+  if (w !== null) {
+    if (w >= 8) parts.push('风力较大，注意防风并远离高空坠物');
+    else if (w >= 5) parts.push('风力较强，骑车注意安全');
+  }
+  if (h !== null && t !== null && t >= 28 && h >= 75) parts.push('湿度较高，体感闷热');
+  return parts.join('；') + '。';
+}
+
 // ---- 渲染一张卡片 ----
 function cardHtml(o, onclickStr){
   const info = levelInfo(o.pm);
@@ -411,7 +442,7 @@ function showForecastDetail(idx){
     + '<div class="big">' + pm.toFixed(1) + '<small> μg/m³</small></div>'
     + '<div class="badge" style="background:' + info.color + '">' + info.name + '</div>'
     + '</div>'
-    + '<div class="advice">' + adviceOf(pm) + '</div>'
+    + '<div class="advice">' + adviceSmart(pm, d.meteo.temperature_2m, d.meteo.precipitation, d.meteo.wind_speed_10m, d.meteo.relative_humidity_2m) + '</div>'
     + '<div style="font-size:13px;color:var(--muted);margin-bottom:10px">'
     + '该日气象来自 <b>Open-Meteo 预报</b>，历史特征沿用最近观测，无实测值可对比。</div>'
     + '<div class="meteo">' + meteoHtml + '</div>';
@@ -456,7 +487,7 @@ function onDateChange(){
     + '<div class="big">' + pm.toFixed(1) + '<small> μg/m³</small></div>'
     + '<div class="badge" style="background:' + info.color + '">' + info.name + '</div>'
     + '</div>'
-    + '<div class="advice">' + adviceOf(pm) + '</div>'
+    + '<div class="advice">' + adviceSmart(pm, x[colOf('temperature_2m')], x[colOf('precipitation')], x[colOf('wind_speed_10m')], x[colOf('relative_humidity_2m')]) + '</div>'
     + '<div style="font-size:13px;color:var(--muted);margin-bottom:10px">'
     + '当日实测 PM2.5：<b>' + actual.toFixed(1) + '</b> μg/m³　预测误差：<b>'
     + (err >= 0 ? '+' : '') + err.toFixed(1) + '</b> μg/m³</div>'
