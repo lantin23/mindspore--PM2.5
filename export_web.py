@@ -117,22 +117,28 @@ HTML_TEMPLATE = r"""<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>成都 PM2.5 空气质量预报</title>
 <style>
-  :root { --blue:#2f6fed; --ink:#1f2733; --muted:#6b7684; --line:#e4e9f2; --bg:#f4f6fa; }
+  :root { --blue:#2f6fed; --ink:#1f2733; --muted:#6b7684; --line:#e4e9f2; --bg:#f4f6fa;
+           --sky-sunny:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMjAwIiBoZWlnaHQ9IjgwMCIgdmlld0JveD0iMCAwIDEyMDAgODAwIj48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9InNreSIgeDE9IjAiIHkxPSIwIiB4Mj0iMCIgeTI9IjEiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iI2NmZThmZiIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI2VhZjZmZiIvPjwvbGluZWFyR3JhZGllbnQ+PHJhZGlhbEdyYWRpZW50IGlkPSJzdW4iPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iI2ZmZjZjOCIgc3RvcC1vcGFjaXR5PSIwLjk1Ii8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjZmZlOWE4IiBzdG9wLW9wYWNpdHk9IjAiLz48L3JhZGlhbEdyYWRpZW50PjwvZGVmcz48cmVjdCB3aWR0aD0iMTIwMCIgaGVpZ2h0PSI4MDAiIGZpbGw9InVybCgjc2t5KSIvPjxjaXJjbGUgY3g9IjEwMTAiIGN5PSIxMTAiIHI9IjE1MCIgZmlsbD0idXJsKCNzdW4pIi8+PGNpcmNsZSBjeD0iMTAxMCIgY3k9IjExMCIgcj0iNDgiIGZpbGw9IiNmZmYzYzQiIG9wYWNpdHk9IjAuOSIvPjxnIGZpbGw9IiNmZmZmZmYiPjxnIG9wYWNpdHk9IjAuMjgiPjxlbGxpcHNlIGN4PSIxNzAiIGN5PSIxNTAiIHJ4PSIxMjciIHJ5PSIzNSIvPjxjaXJjbGUgY3g9IjExOSIgY3k9IjEyOCIgcj0iNDYiLz48Y2lyY2xlIGN4PSIxNzAiIGN5PSIxMTEiIHI9IjYxIi8+PGNpcmNsZSBjeD0iMjI1IiBjeT0iMTM0IiByPSI0MiIvPjwvZz48L2c+PC9zdmc+"); --sky-cloudy:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMjAwIiBoZWlnaHQ9IjgwMCIgdmlld0JveD0iMCAwIDEyMDAgODAwIj48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9InNreSIgeDE9IjAiIHkxPSIwIiB4Mj0iMCIgeTI9IjEiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iI2Q2ZTRmMCIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI2YwZjVmYSIvPjwvbGluZWFyR3JhZGllbnQ+PHJhZGlhbEdyYWRpZW50IGlkPSJzdW4iPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iI2ZmZjZjOCIgc3RvcC1vcGFjaXR5PSIwLjk1Ii8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjZmZlOWE4IiBzdG9wLW9wYWNpdHk9IjAiLz48L3JhZGlhbEdyYWRpZW50PjwvZGVmcz48cmVjdCB3aWR0aD0iMTIwMCIgaGVpZ2h0PSI4MDAiIGZpbGw9InVybCgjc2t5KSIvPjxjaXJjbGUgY3g9IjEwMTAiIGN5PSIxMTAiIHI9IjE1MCIgZmlsbD0idXJsKCNzdW4pIi8+PGNpcmNsZSBjeD0iMTAxMCIgY3k9IjExMCIgcj0iNDgiIGZpbGw9IiNmZmYzYzQiIG9wYWNpdHk9IjAuOSIvPjxnIGZpbGw9IiNmZmZmZmYiPjxnIG9wYWNpdHk9IjAuNTUiPjxlbGxpcHNlIGN4PSIxODAiIGN5PSIxNTAiIHJ4PSIyMDIiIHJ5PSI1NiIvPjxjaXJjbGUgY3g9Ijk5IiBjeT0iMTE2IiByPSI3NCIvPjxjaXJjbGUgY3g9IjE4MCIgY3k9Ijg5IiByPSI5NyIvPjxjaXJjbGUgY3g9IjI2NyIgY3k9IjEyNSIgcj0iNjciLz48L2c+PGcgb3BhY2l0eT0iMC40NSI+PGVsbGlwc2UgY3g9IjcwMCIgY3k9IjIzMCIgcng9IjE3MiIgcnk9IjQ4Ii8+PGNpcmNsZSBjeD0iNjMxIiBjeT0iMjAxIiByPSI2MyIvPjxjaXJjbGUgY3g9IjcwMCIgY3k9IjE3OCIgcj0iODIiLz48Y2lyY2xlIGN4PSI3NzQiIGN5PSIyMDkiIHI9IjU3Ii8+PC9nPjwvZz48L3N2Zz4=");
+           --sky-rain:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMjAwIiBoZWlnaHQ9IjgwMCIgdmlld0JveD0iMCAwIDEyMDAgODAwIj48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9InNreSIgeDE9IjAiIHkxPSIwIiB4Mj0iMCIgeTI9IjEiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iI2I5YzlkNiIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI2RjZTdlZSIvPjwvbGluZWFyR3JhZGllbnQ+PHJhZGlhbEdyYWRpZW50IGlkPSJzdW4iPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iI2ZmZjZjOCIgc3RvcC1vcGFjaXR5PSIwLjk1Ii8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjZmZlOWE4IiBzdG9wLW9wYWNpdHk9IjAiLz48L3JhZGlhbEdyYWRpZW50PjwvZGVmcz48cmVjdCB3aWR0aD0iMTIwMCIgaGVpZ2h0PSI4MDAiIGZpbGw9InVybCgjc2t5KSIvPjxnIGZpbGw9IiNmZmZmZmYiPjxnIG9wYWNpdHk9IjAuNzIiPjxlbGxpcHNlIGN4PSIyMjAiIGN5PSIxNTAiIHJ4PSIyNDciIHJ5PSI2OSIvPjxjaXJjbGUgY3g9IjEyMSIgY3k9IjEwOCIgcj0iOTAiLz48Y2lyY2xlIGN4PSIyMjAiIGN5PSI3NSIgcj0iMTE4Ii8+PGNpcmNsZSBjeD0iMzI3IiBjeT0iMTIwIiByPSI4MiIvPjwvZz48ZyBvcGFjaXR5PSIwLjYyIj48ZWxsaXBzZSBjeD0iNzIwIiBjeT0iMjEwIiByeD0iMjI1IiByeT0iNjMiLz48Y2lyY2xlIGN4PSI2MzAiIGN5PSIxNzIiIHI9IjgyIi8+PGNpcmNsZSBjeD0iNzIwIiBjeT0iMTQyIiByPSIxMDgiLz48Y2lyY2xlIGN4PSI4MTciIGN5PSIxODMiIHI9Ijc1Ii8+PC9nPjwvZz48ZyBzdHJva2U9IiM4N2E2YmQiIHN0cm9rZS13aWR0aD0iMyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBvcGFjaXR5PSIwLjM1Ij48bGluZSB4MT0iMTIwIiB5MT0iMzYwIiB4Mj0iOTgiIHkyPSI0MDIiLz48bGluZSB4MT0iMTkwIiB5MT0iMzQ1IiB4Mj0iMTY4IiB5Mj0iMzg3Ii8+PGxpbmUgeDE9IjI2MCIgeTE9IjM3MCIgeDI9IjIzOCIgeTI9IjQxMiIvPjxsaW5lIHgxPSI5MDAiIHkxPSI0MjAiIHgyPSI4NzgiIHkyPSI0NjIiLz48bGluZSB4MT0iOTgwIiB5MT0iNDA1IiB4Mj0iOTU4IiB5Mj0iNDQ3Ii8+PGxpbmUgeDE9IjEwNTAiIHkxPSI0MzAiIHgyPSIxMDI4IiB5Mj0iNDcyIi8+PC9nPjwvc3ZnPg=="); --sky-heavy:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMjAwIiBoZWlnaHQ9IjgwMCIgdmlld0JveD0iMCAwIDEyMDAgODAwIj48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9InNreSIgeDE9IjAiIHkxPSIwIiB4Mj0iMCIgeTI9IjEiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iIzlmYjNjMiIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI2M5ZDZkZiIvPjwvbGluZWFyR3JhZGllbnQ+PHJhZGlhbEdyYWRpZW50IGlkPSJzdW4iPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iI2ZmZjZjOCIgc3RvcC1vcGFjaXR5PSIwLjk1Ii8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjZmZlOWE4IiBzdG9wLW9wYWNpdHk9IjAiLz48L3JhZGlhbEdyYWRpZW50PjwvZGVmcz48cmVjdCB3aWR0aD0iMTIwMCIgaGVpZ2h0PSI4MDAiIGZpbGw9InVybCgjc2t5KSIvPjxnIGZpbGw9IiNmZmZmZmYiPjxnIG9wYWNpdHk9IjAuODYiPjxlbGxpcHNlIGN4PSIyMzAiIGN5PSIxNDAiIHJ4PSIyODUiIHJ5PSI3OSIvPjxjaXJjbGUgY3g9IjExNiIgY3k9IjkyIiByPSIxMDQiLz48Y2lyY2xlIGN4PSIyMzAiIGN5PSI1NCIgcj0iMTM2Ii8+PGNpcmNsZSBjeD0iMzUzIiBjeT0iMTA1IiByPSI5NSIvPjwvZz48ZyBvcGFjaXR5PSIwLjgiPjxlbGxpcHNlIGN4PSI3MzAiIGN5PSIxOTAiIHJ4PSIyNjIiIHJ5PSI3MyIvPjxjaXJjbGUgY3g9IjYyNSIgY3k9IjE0NiIgcj0iOTYiLz48Y2lyY2xlIGN4PSI3MzAiIGN5PSIxMTEiIHI9IjEyNiIvPjxjaXJjbGUgY3g9Ijg0MyIgY3k9IjE1OCIgcj0iODciLz48L2c+PGcgb3BhY2l0eT0iMC43Ij48ZWxsaXBzZSBjeD0iMTA3MCIgY3k9IjI1MCIgcng9IjIxMCIgcnk9IjU4Ii8+PGNpcmNsZSBjeD0iOTg2IiBjeT0iMjE1IiByPSI3NyIvPjxjaXJjbGUgY3g9IjEwNzAiIGN5PSIxODciIHI9IjEwMCIvPjxjaXJjbGUgY3g9IjExNjEiIGN5PSIyMjQiIHI9IjcwIi8+PC9nPjwvZz48ZyBzdHJva2U9IiM4N2E2YmQiIHN0cm9rZS13aWR0aD0iMyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBvcGFjaXR5PSIwLjM1Ij48bGluZSB4MT0iMTAwIiB5MT0iMzUwIiB4Mj0iNzgiIHkyPSIzOTIiLz48bGluZSB4MT0iMTcwIiB5MT0iMzc1IiB4Mj0iMTQ4IiB5Mj0iNDE3Ii8+PGxpbmUgeDE9IjI0MCIgeTE9IjQwMCIgeDI9IjIxOCIgeTI9IjQ0MiIvPjxsaW5lIHgxPSIzMTAiIHkxPSIzNTAiIHgyPSIyODgiIHkyPSIzOTIiLz48bGluZSB4MT0iMzgwIiB5MT0iMzc1IiB4Mj0iMzU4IiB5Mj0iNDE3Ii8+PGxpbmUgeDE9IjQ1MCIgeTE9IjQwMCIgeDI9IjQyOCIgeTI9IjQ0MiIvPjxsaW5lIHgxPSI1MjAiIHkxPSIzNTAiIHgyPSI0OTgiIHkyPSIzOTIiLz48bGluZSB4MT0iNTkwIiB5MT0iMzc1IiB4Mj0iNTY4IiB5Mj0iNDE3Ii8+PGxpbmUgeDE9IjY2MCIgeTE9IjQwMCIgeDI9IjYzOCIgeTI9IjQ0MiIvPjxsaW5lIHgxPSI3MzAiIHkxPSIzNTAiIHgyPSI3MDgiIHkyPSIzOTIiLz48bGluZSB4MT0iODAwIiB5MT0iMzc1IiB4Mj0iNzc4IiB5Mj0iNDE3Ii8+PGxpbmUgeDE9Ijg3MCIgeTE9IjQwMCIgeDI9Ijg0OCIgeTI9IjQ0MiIvPjxsaW5lIHgxPSI5NDAiIHkxPSIzNTAiIHgyPSI5MTgiIHkyPSIzOTIiLz48L2c+PC9zdmc+");
+           --sky:var(--sky-sunny); }
   * { box-sizing:border-box; }
   body { margin:0; font-family:"Microsoft YaHei","PingFang SC",-apple-system,sans-serif;
-         color:var(--ink); background:var(--bg); line-height:1.6; }
+         color:var(--ink); line-height:1.6;
+         background:var(--sky) center center / cover fixed no-repeat, var(--bg); }
   .wrap { max-width:920px; margin:0 auto; padding:24px 16px 40px; }
-  header { text-align:center; margin-bottom:20px; }
+  header { text-align:center; margin-bottom:20px; padding:14px 12px;
+           background:rgba(255,255,255,.42); border:1px solid rgba(255,255,255,.68);
+           border-radius:16px; backdrop-filter:blur(4px); }
   header h1 { font-size:24px; margin:0 0 4px; }
   header .sub { color:var(--muted); font-size:13px; }
-  .section { background:#fff; border:1px solid var(--line); border-radius:14px;
-             padding:18px 20px; margin-bottom:16px; box-shadow:0 2px 12px rgba(30,60,120,.04); }
+  .section { background:rgba(255,255,255,.55); border:1px solid rgba(255,255,255,.78); border-radius:14px;
+             padding:18px 20px; margin-bottom:16px; box-shadow:0 2px 12px rgba(30,60,120,.08); }
   .section h2 { font-size:15px; margin:0 0 14px; padding-left:9px; border-left:4px solid var(--blue); }
 
   /* 预报卡片 */
   .grid { display:flex; gap:10px; overflow-x:auto; padding-bottom:6px; }
-  .fc { flex:0 0 auto; width:112px; border:1px solid var(--line); border-radius:12px;
-        padding:12px 6px; text-align:center; background:#fbfcfe; }
+  .fc { flex:0 0 auto; width:112px; border:1px solid rgba(255,255,255,.72); border-radius:12px;
+        padding:12px 6px; text-align:center; background:rgba(255,255,255,.48); }
   .fc .day { font-size:14px; font-weight:600; }
   .fc .date { font-size:11px; color:var(--muted); }
   .fc .pm { font-size:26px; font-weight:700; margin:10px 0 4px; line-height:1; }
@@ -152,8 +158,8 @@ HTML_TEMPLATE = r"""<!doctype html>
 
   /* 历史回放 */
   .picker { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
-  input[type=date] { font-size:15px; padding:9px 12px; border:1px solid var(--line);
-          border-radius:9px; background:#fbfcfe; color:var(--ink); }
+  input[type=date] { font-size:15px; padding:9px 12px; border:1px solid rgba(255,255,255,.75);
+          border-radius:9px; background:rgba(255,255,255,.55); color:var(--ink); }
   input[type=date]:focus { outline:none; border-color:var(--blue); }
   .detail { display:none; margin-top:16px; }
   .detail .head { display:flex; align-items:baseline; gap:12px; flex-wrap:wrap; }
@@ -161,15 +167,15 @@ HTML_TEMPLATE = r"""<!doctype html>
   .detail .big small { font-size:14px; color:var(--muted); font-weight:400; }
   .detail .badge { display:inline-block; padding:5px 14px; border-radius:999px; color:#fff;
                    font-weight:600; font-size:13px; }
-  .detail .advice { margin:10px 0; padding:11px 13px; background:#f6f8fb; border-radius:9px;
+  .detail .advice { margin:10px 0; padding:11px 13px; background:rgba(255,255,255,.45); border-radius:9px;
                     font-size:13px; color:#33404f; }
   .detail .meteo { display:grid; grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); gap:8px; }
-  .detail .meteo .cell { background:#f7f9fc; border:1px solid var(--line); border-radius:8px; padding:7px 10px; }
+  .detail .meteo .cell { background:rgba(255,255,255,.50); border:1px solid rgba(255,255,255,.72); border-radius:8px; padding:7px 10px; }
   .detail .meteo .k { font-size:11px; color:var(--muted); }
   .detail .meteo .v { font-size:14px; font-weight:600; }
 
   .note { font-size:12px; color:var(--muted); line-height:1.8; }
-  .note code { background:#eef3fc; padding:1px 6px; border-radius:4px; }
+  .note code { background:rgba(255,255,255,.60); padding:1px 6px; border-radius:4px; }
 </style>
 </head>
 <body>
@@ -212,6 +218,20 @@ const MIN_DATE = MODEL.dates[0];
 const MAX_DATE = MODEL.dates[MODEL.dates.length - 1];
 const BASE = MODEL.X[MODEL.X.length - 1];
 const FORECAST_DAYS = 7;
+const WEATHER_SKIES = {
+  sunny: getComputedStyle(document.documentElement).getPropertyValue('--sky-sunny').trim(),
+  cloudy: getComputedStyle(document.documentElement).getPropertyValue('--sky-cloudy').trim(),
+  rain: getComputedStyle(document.documentElement).getPropertyValue('--sky-rain').trim(),
+  heavy: getComputedStyle(document.documentElement).getPropertyValue('--sky-heavy').trim(),
+};
+function setWeatherBackground(prec){
+  const p = (prec === null || prec === undefined || isNaN(prec)) ? 0 : Number(prec);
+  let mode = 'sunny';
+  if (p > 10) mode = 'heavy';
+  else if (p > 2) mode = 'rain';
+  else if (p > 0) mode = 'cloudy';
+  document.body.style.setProperty('--sky', WEATHER_SKIES[mode]);
+}
 const WEEK = ['周日','周一','周二','周三','周四','周五','周六'];
 
 function matvec(W, x){
@@ -361,6 +381,7 @@ function buildForecastFeatures(meteo, dateStr){
 let forecastDays = [];
 function renderForecast(days){
   forecastDays = days;
+  setWeatherBackground(days.length ? days[0].meteo.precipitation : 0);
   const html = days.map((d, idx) => {
     const pm = clamp(forwardStd(standardize(buildForecastFeatures(d.meteo, d.date))));
     return cardHtml({
@@ -376,6 +397,7 @@ function renderForecast(days){
 function showForecastDetail(idx){
   const d = forecastDays[idx];
   if (!d) return;
+  setWeatherBackground(d.meteo.precipitation);
   const pm = clamp(forwardStd(standardize(buildForecastFeatures(d.meteo, d.date))));
   const info = levelInfo(pm);
   let meteoHtml = '';
@@ -409,6 +431,7 @@ function renderHistoryFallback(){
       prec: x[colOf('precipitation')], actual: MODEL.y[i],
     }));
   }
+  setWeatherBackground(MODEL.X[MODEL.dates.length - 1][colOf('precipitation')]);
   document.getElementById('grid').innerHTML = html.join('');
 }
 
@@ -419,6 +442,7 @@ function onDateChange(){
   const detail = document.getElementById('detail');
   if (i === undefined){ detail.style.display = 'none'; return; }
   const x = MODEL.X[i];
+  setWeatherBackground(x[colOf('precipitation')]);
   const pm = clamp(forwardStd(standardize(x)));
   const actual = MODEL.y[i];
   const info = levelInfo(pm);
