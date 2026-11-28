@@ -1,7 +1,9 @@
 """空气质量项目：加载训练好的 MindSpore MLP 并在测试集上评估。
 
-脚本读取 results/mindspore_mlp_results.json 中记录的
-最优参数与 checkpoint 路径，恢复网络后输出测试集 RMSE / MAE / R²。
+1. 读 mindspore_mlp_results.json，拿到最优参数和 checkpoint 路径；
+2. 按训练时的同样方式标准化测试集；
+3. 加载 MindSpore checkpoint 到网络；
+4. 输出 RMSE / MAE / R²，并生成预测图和说明文档。
 
 运行：
     python mindspore模型.py
@@ -43,10 +45,10 @@ def main():
     with open(FEATURE_META, "r", encoding="utf-8") as f:
         meta = json.load(f)
 
-    feature_cols = meta["feature_cols"]
-    target = meta["target"]
-    cfg = mlp_result["best_params"]
-    ckpt_path = BASE_DIR / mlp_result["checkpoint"]
+    feature_cols = meta["feature_cols"]      # 69个输入特征的名字
+    target = meta["target"]                  # 预测目标：PM2.5
+    cfg = mlp_result["best_params"]          # 网络搜索得到的最优参数
+    ckpt_path = BASE_DIR / mlp_result["checkpoint"]     # 训练好的模型参数文件
 
     ms.set_context(mode=ms.PYNATIVE_MODE, device_target="CPU")
     ms.set_seed(42)
@@ -55,17 +57,20 @@ def main():
     cfg_fixed = load_config()
     df = pd.read_csv(FEATURE_TABLE, parse_dates=["date_d"])
     n = len(df)
+
+    # 按时序切分
     train_end = cfg_fixed.get("train_end", int(n * 0.7))
     val_end = cfg_fixed.get("val_end", int(n * 0.85))
     test_end = cfg_fixed.get("test_end", n)
     train, test = df.iloc[:train_end], df.iloc[val_end:test_end]
 
-    # MLP 训练时做了标准化，推理时必须用训练集统计量进行 transform
+    # MLP 训练时做了标准化，推理时用训练集统计量进行 transform
     x_scaler = StandardScaler()
     x_scaler.fit(train[feature_cols].values)
     X_test = x_scaler.transform(test[feature_cols].values).astype(np.float32)
     y_test = test[target].values
 
+    
     net = MLPRegressor(
         len(feature_cols),
         hidden1=cfg["hidden1"],

@@ -35,7 +35,7 @@ CKPT_DIR = BASE_DIR / "model"
 FEATURE_TABLE = DATA_DIR / "feature_table_chengdu.csv"
 FEATURE_META = DATA_DIR / "feature_meta.json"
 CONFIG_PATH = BASE_DIR / "config.json"
-SEED = 42
+SEED = 42  # 固定随机种子
 
 
 def load_config():
@@ -49,9 +49,9 @@ def load_config():
 def evaluate(y_true, y_pred):
     """统一评估函数"""
     return {
-        "rmse": float(np.sqrt(mean_squared_error(y_true, y_pred))),
-        "mae": float(mean_absolute_error(y_true, y_pred)),
-        "r2": float(r2_score(y_true, y_pred)),
+        "rmse": float(np.sqrt(mean_squared_error(y_true, y_pred))),  # RMSE（均方根误差）：
+        "mae": float(mean_absolute_error(y_true, y_pred)),           # MAE（平方绝对误差）
+        "r2": float(r2_score(y_true, y_pred)),                       
     }
 
 
@@ -179,7 +179,7 @@ def train_mlp(X_train, y_train, X_val, y_val, X_test, y_test, n_features):
     pred_orig = y_scaler.inverse_transform(pred_s).ravel()
 
     stamp = time.strftime("%Y%m%d-%H%M%S") + f"-{int(time.time() * 1000) % 1000:03d}"
-    ckpt_path = CKPT_DIR / f"mindspore_mlp_best{stamp}.ckpt"
+    ckpt_path = CKPT_DIR / f"mindspore_mlp_best{stamp}.ckpt"  # 时间戳命名
     ms.save_checkpoint(net, str(ckpt_path))
     # 最佳参数
     return {
@@ -198,7 +198,7 @@ def main():
     RESULT_DIR.mkdir(parents=True, exist_ok=True)
     CKPT_DIR.mkdir(parents=True, exist_ok=True)
 
-    np.random.seed(SEED)  # 随机种子
+    np.random.seed(SEED)  # 随机种子，保证复现
     ms.set_seed(SEED)
     ms.set_context(mode=ms.PYNATIVE_MODE, device_target="CPU")
 
@@ -225,11 +225,11 @@ def main():
     print(f"数据：train={len(train)}, val={len(val)}, test={len(test)}, features={len(features)}", flush=True)
     result = train_mlp(X_train, y_train, X_val, y_val, X_test, y_test, len(features))
 
-    # 重训后把新 checkpoint 写回配置，导出脚本会自动跟随，避免网页仍指向旧模型。
     if cfg:
         cfg["checkpoint"] = result["checkpoint"]
         CONFIG_PATH.write_text(json.dumps(cfg, ensure_ascii=False, indent=2), encoding="utf-8")
 
+    # 存储数据
     out = {
         "model": "MindSporeMLP",
         "framework": "MindSpore " + ms.__version__,
