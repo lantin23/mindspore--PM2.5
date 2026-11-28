@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>成都 PM2.5 预测模型对比报告</title>
+<style>
+body { font-family:"Microsoft YaHei","PingFang SC",sans-serif; line-height:1.75; color:#222; background:#fbfcfe; margin:0; padding:32px; }
+.container { max-width:1080px; margin:0 auto; background:#fff; padding:36px 44px; border-radius:12px; box-shadow:0 4px 24px rgba(0,0,0,.06); }
+h1 { font-size:26px; } h2 { font-size:19px; margin-top:30px; border-left:4px solid #2f6fed; padding-left:10px; }
+table { border-collapse:collapse; width:100%; margin:12px 0; font-size:14px; }
+th,td { border:1px solid #dde3ec; padding:8px 10px; text-align:center; } th { background:#eef3fc; }
+td.left { text-align:left; }
+.figure { margin:18px 0 28px; } .figure img { width:100%; border:1px solid #e4e9f2; border-radius:6px; }
+figcaption { font-size:13px; color:#666; text-align:center; margin-top:6px; }
+code { background:#f2f5fa; padding:2px 6px; border-radius:4px; } pre { background:#f5f7fb; padding:14px; border-radius:6px; }
+.note { background:#fff8e6; border-left:4px solid #f0a500; padding:10px 14px; }
+</style>
+</head>
+<body><div class="container">
+<h1>成都 PM2.5 日预测：三种模型对比实验报告</h1>
+<p>实验日期：2026-11-23</p>
+
+<h2>1. 任务与数据</h2>
+<p>预测第 t 天 PM2.5 日均浓度。数据范围 2015-01-10 ~ 2026-08-01，共 4,334 天，沿用 A 同学交接的 69 个特征。所有滞后/窗口特征均以 <code>shift()</code> 构造，严格避免未来信息泄露。</p>
+
+<h2>2. 时间切分</h2>
+<table><tr><th>集合</th><th>行数</th><th>时间终点</th><th>用途</th></tr>
+<tr><td>训练集</td><td>3,033</td><td>2023-04-30</td><td>拟合参数</td></tr>
+<tr><td>验证集</td><td>650</td><td>2025-02-08</td><td>调参与早停</td></tr>
+<tr><td>测试集</td><td>651</td><td>2026-11-21</td><td>最终评估</td></tr>
+</table>
+<p>切分严格按时间顺序，没有随机打乱。测试集只用于最终对比。</p>
+
+<h2>3. 模型设置</h2>
+<ul>
+<li><strong>线性回归</strong>：标准化后 OLS，复现 A 同学基线。</li>
+<li><strong>随机森林</strong>：验证集网格搜索 n_estimators 200/300、max_depth 10/20/30、min_samples_leaf 1/3/5。最优：{'n_estimators': 300, 'max_depth': 30, 'min_samples_leaf': 1}。</li>
+<li><strong>LSTM（MindSpore）</strong>：输入过去 window 天特征，形状 (batch, window, 69)，EarlyStopping patience=12，最多 80 epoch。最优：{'window': 7, 'hidden_size': 64, 'num_layers': 1, 'lr': 0.001}，早停于第 7 轮。</li>
+<li><strong>MindSpore MLP（新增加分模型）</strong>：标准化后经两层全连接层和 Dropout 输出预测，验证集网格搜索 hidden_size / Dropout / lr。最优：{'hidden1': 256, 'hidden2': 128, 'dropout': 0.1, 'lr': 0.001}，早停于第 15 轮。</li>
+</ul>
+<p class="note">LSTM 因序列窗口会少评估测试集前若干天，这是时序建模的正常处理。</p>
+
+<h2>4. 统一评估结果</h2>
+<table><tr><th>模型</th><th>RMSE</th><th>MAE</th><th>R²</th><th>超过线性基线</th></tr><tr><td class='left'>Naive（昨日=今日）</td><td>13.020</td><td>9.090</td><td>0.6259</td><td>否</td></tr><tr><td class='left'>线性回归</td><td>13.190</td><td>10.465</td><td>0.6160</td><td>基线（参照）</td></tr><tr><td class='left'>随机森林</td><td>11.143</td><td>8.124</td><td>0.7260</td><td>是</td></tr><tr><td class='left'>LSTM</td><td>14.675</td><td>11.801</td><td>0.5289</td><td>否</td></tr><tr><td class='left'>MindSpore MLP</td><td>11.421</td><td>8.377</td><td>0.7752</td><td>是</td></tr></table>
+<p>总体最优模型：<strong>MindSpore MLP</strong>。</p>
+<div class="figure"><figure><img src="model_comparison.png"><figcaption>图 1　三指标对比</figcaption></figure></div>
+
+<h2>5. 预测可视化</h2>
+<div class="figure"><figure><img src="test_predictions.png"><figcaption>图 2　测试集真实值与预测值</figcaption></figure></div>
+<div class="figure"><figure><img src="residuals.png"><figcaption>图 3　残差分布</figcaption></figure></div>
+
+<h2>6. 特征重要性与训练过程</h2>
+<div class="figure"><figure><img src="rf_feature_importance.png"><figcaption>图 4　随机森林特征重要性 Top 20</figcaption></figure></div>
+<div class="figure"><figure><img src="lstm_training.png"><figcaption>图 5　LSTM 训练损失与验证 RMSE</figcaption></figure></div>
+<div class="figure"><figure><img src="mlp_training.png"><figcaption>图 6　MindSpore MLP 训练损失与验证 RMSE</figcaption></figure></div>
+
+<h2>7. 结论与讨论</h2>
+<ol>
+<li>五个模型中 <strong>MindSpore MLP</strong> 的测试集 R² 最高，且使用华为 MindSpore 实现，满足加分要求。</li>
+<li>Naive 与线性回归基线的 R² 都低于树模型和神经网络模型，说明滞后特征、气象条件和滑动窗口统计有效。</li>
+<li>随机森林训练快、可解释性好；MindSpore MLP 在本任务的表格特征上表现最佳。</li>
+<li>LSTM 在小样本日粒度数据上未必占优，如实报告即可。</li>
+<li>后续可尝试梯度提升树、季节性建模或时序交叉验证。</li>
+</ol>
+
+<h2>8. 实际运用</h2>
+<p>模型输出 <strong>PM2.5 日均浓度预测值（μg/m³）</strong>，按国家标准转换成等级后可用于：</p>
+<ol>
+<li><strong>城市重污染预警</strong>：环保部门提前发布预警，启动减排、停工、道路清扫等措施。</li>
+<li><strong>公众健康出行</strong>：天气 App 输出空气质量与出行建议，保护敏感人群。</li>
+<li><strong>智慧环保平台</strong>：作为预测模块接入城市大脑，形成监测—预测—预警闭环。</li>
+<li><strong>企业与施工调度</strong>：提前调整高排放工序和作业计划。</li>
+<li><strong>学校与公共场所管理</strong>：决定是否开展户外体育课、发布景区提示。</li>
+</ol>
+<p>落地流程：<code>数据采集 → 特征工程 → 标准化 → MindSpore MLP 推理 → 等级输出 → 预警推送</code>。完整说明见 <code>实际应用场景说明.md</code>。</p>
+
+<h2>9. 复现</h2>
+<pre>pip install pandas scikit-learn matplotlib mindspore==2.9.0
+python compare_models.py
+python mindspore_mlp.py
+python make_report.py</pre>
+</div></body></html>

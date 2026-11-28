@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>基于 MindSpore MLP 的 PM2.5 预测项目报告</title>
+<style>
+body { font-family:"Microsoft YaHei","PingFang SC",sans-serif; line-height:1.75; color:#222; background:#fbfcfe; margin:0; padding:32px; }
+.container { max-width:960px; margin:0 auto; background:#fff; padding:36px 44px; border-radius:12px; box-shadow:0 4px 24px rgba(0,0,0,.06); }
+h1 { font-size:25px; } h2 { font-size:18px; margin-top:28px; border-left:4px solid #2f6fed; padding-left:10px; }
+table { border-collapse:collapse; width:100%; margin:12px 0; font-size:14px; }
+th,td { border:1px solid #dde3ec; padding:8px 10px; text-align:center; } th { background:#eef3fc; }
+.figure { margin:18px 0 28px; } .figure img { width:100%; border:1px solid #e4e9f2; border-radius:6px; }
+figcaption { font-size:13px; color:#666; text-align:center; margin-top:6px; }
+code { background:#f2f5fa; padding:2px 6px; border-radius:4px; } pre { background:#f5f7fb; padding:14px; border-radius:6px; }
+.note { background:#f0f7ff; border-left:4px solid #2f6fed; padding:12px 16px; }
+</style>
+</head>
+<body><div class="container">
+<h1>基于 MindSpore MLP 的成都 PM2.5 预测项目报告</h1>
+
+<h2>1. 目标</h2>
+<p>使用华为 MindSpore 构建全连接神经网络，完成 PM2.5 日均浓度回归预测。</p>
+
+<h2>2. 数据与特征</h2>
+<p>数据范围 2015-01-10 至 2026-08-01，共 4,222 天，69 个特征。严格按时间顺序划分：训练 2,955 天、验证 633 天、测试 634 天。所有滞后/窗口特征均使用 <code>shift()</code> 构造，避免未来信息泄露。</p>
+
+<h2>3. 模型结构</h2>
+<p><code>输入69维 → Dense(256) → ReLU → Dropout(0.1) → Dense(128) → ReLU → Dropout(0.1) → Dense(1)</code></p>
+<p>使用 ReLU 引入非线性、Dropout 抑制过拟合，并通过验证集早停在第 15 轮取得最佳参数。</p>
+
+<h2>4. 训练配置</h2>
+<table>
+<tr><th>配置项</th><th>取值</th></tr>
+<tr><td>框架</td><td>MindSpore 2.9.0</td></tr>
+<tr><td>设备</td><td>CPU</td></tr>
+<tr><td>损失函数</td><td>MSE</td></tr>
+<tr><td>优化器</td><td>Adam</td></tr>
+<tr><td>学习率</td><td>0.001</td></tr>
+<tr><td>hidden1 / hidden2</td><td>256 / 128</td></tr>
+<tr><td>Dropout</td><td>0.1</td></tr>
+</table>
+
+<h2>5. 实验结果</h2>
+<table>
+<tr><th>指标</th><th>数值</th></tr>
+<tr><td>RMSE</td><td><strong>11.421</strong> μg/m³</td></tr>
+<tr><td>MAE</td><td><strong>8.377</strong> μg/m³</td></tr>
+<tr><td>R²</td><td><strong>0.7752</strong></td></tr>
+</table>
+<div class="figure"><figure><img src="mlp_training.png"><figcaption>图 1　训练损失与验证 RMSE</figcaption></figure></div>
+<div class="figure"><figure><img src="best_model_predictions.png"><figcaption>图 2　测试集最后 180 天预测效果</figcaption></figure></div>
+
+<h2>6. 课程知识运用</h2>
+<p>本项目覆盖监督学习回归、特征工程、标准化、Dropout/早停正则化、RMSE/MAE/R² 评估，以及 MindSpore 框架下的模型构建与推理。</p>
+
+<h2>7. MindSpore 模型说明</h2>
+<p class="note">网络搭建、训练、checkpoint 保存与推理均使用华为 MindSpore 2.9.0 完成</p>
+
+<h2>8. 实际运用</h2>
+<p>模型输出 PM2.5 浓度并可转换为空气质量等级，用于城市预警、健康出行建议、智慧环保平台和企业/学校调度。演示页面：<code>results/demo_应用演示.html</code>。</p>
+
+<h2>9. 复现</h2>
+<pre>pip install -r requirements.txt
+python mindspore_mlp.py
+python mindspore模型.py
+python demo_application.py
+python make_mlp_report.py</pre>
+</div></body></html>

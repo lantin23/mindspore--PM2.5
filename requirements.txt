@@ -1,0 +1,5 @@
+pandas
+numpy
+scikit-learn
+matplotlib
+mindspore==2.9.0
