@@ -1,16 +1,18 @@
-"""把训练好的 MindSpore MLP 导出成一个自包含的预测网页。
+"""把训练好的 MindSpore MLP 导出成一个自包含的预测网页（天气预报样式）。
 
-网页支持两种模式：
-    1. 数据范围内（以特征表实际日期为准）：查表，用该日真实观测预测，
-       并给出当日实测 PM2.5 对比（完全离线）；
-    2. 数据范围外（今天 ~ 未来 7 天）：调用 Open-Meteo 气象预报 API，
-       用最近观测做历史特征 + 预报气象做当日特征，预测 PM2.5。
+主界面为“未来 7 天预报卡片”，PM2.5 作为预报数值中的一项，与温度/风速/湿度/降水并列；
+下方提供历史日期回放（查表，含当日实测对比）。
+
+数据来源：
+    - 未来 7 天：Open-Meteo 气象预报 API（api.open-meteo.com，浏览器需可访问；
+      不可达时自动降级展示“最近 7 天历史”）；
+    - 历史日期：内置特征表查表（完全离线）。
 
 运行：
     python export_web.py
 
 输出：
-    web/predict.html   —— 双击打开；联网（可访问 api.open-meteo.com）才能用未来预测。
+    web/predict.html
 """
 
 import json
@@ -37,10 +39,9 @@ METEOS = [
     ("boundary_layer_height", "边界层高度", "m"),
     ("surface_pressure", "地表气压", "hPa"),
 ]
-# 与训练口径一致：precipitation 用 sum，其余用 mean（见 notebook cell 7）
 METEOS_KEYS = [m[0] for m in METEOS]
 SUM_KEY = "precipitation"
-LAT, LON = 30.66, 104.07  # 成都市中心（约天府广场）；原始数据未存坐标，此为合理近似
+LAT, LON = 30.66, 104.07
 
 
 def numpy_forward(x_std, W1, b1, W2, b2, W3, b3):
@@ -54,17 +55,13 @@ def main():
     features = meta["feature_cols"]
     target = meta["target"]
 
-    # 模型路径与 scaler 边界统一从 config.json 读取，避免硬编码造成口径漂移。
     cfg = json.loads(CONFIG_PATH.read_text(encoding="utf-8")) if CONFIG_PATH.exists() else {}
-    ckpt_path = BASE_DIR / cfg.get("checkpoint", "model/mindspore_mlp_best_20261125-105748-427.ckpt")
+    ckpt_path = BASE_DIR / cfg.get("checkpoint", "model/mindspore_mlp_best20261128-143603-431.ckpt")
     scaler_end = cfg.get("scaler_end_date", "2023-02-11")
-    # 测试指标从训练结果读取，避免网页说明与 checkpoint / 结果 JSON 脱节。
     mlp_result = json.loads((RESULT_DIR / "mindspore_mlp_results.json").read_text(encoding="utf-8"))
 
     df = pd.read_csv(FEATURE_TABLE, parse_dates=["date_d"])
     n = len(df)
-    # 固定用原训练集拟合 scaler，保证与模型训练口径一致，
-    # 即使特征表后续追加了新数据也不会改变 scaler。
     train = df[df["date_d"] <= scaler_end]
 
     x_scaler = StandardScaler().fit(train[features].values)
@@ -118,82 +115,93 @@ HTML_TEMPLATE = r"""<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>成都 PM2.5 预测 · 实际应用</title>
+<title>成都 PM2.5 空气质量预报</title>
 <style>
   :root { --blue:#2f6fed; --ink:#1f2733; --muted:#6b7684; --line:#e4e9f2; --bg:#f4f6fa; }
   * { box-sizing:border-box; }
   body { margin:0; font-family:"Microsoft YaHei","PingFang SC",-apple-system,sans-serif;
-         color:var(--ink); background:var(--bg); line-height:1.65; }
-  .wrap { max-width:760px; margin:0 auto; padding:28px 16px 48px; }
-  header { text-align:center; margin-bottom:22px; }
-  header h1 { font-size:26px; margin:0 0 6px; }
-  header .sub { color:var(--muted); font-size:14px; }
-  .card { background:#fff; border:1px solid var(--line); border-radius:14px;
-          padding:22px 24px; margin-bottom:18px; box-shadow:0 2px 12px rgba(30,60,120,.04); }
-  .card h2 { font-size:16px; margin:0 0 16px; padding-left:10px; border-left:4px solid var(--blue); }
-  .picker { display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
-  input[type=date] { font-size:16px; padding:10px 12px; border:1px solid var(--line);
+         color:var(--ink); background:var(--bg); line-height:1.6; }
+  .wrap { max-width:920px; margin:0 auto; padding:24px 16px 40px; }
+  header { text-align:center; margin-bottom:20px; }
+  header h1 { font-size:24px; margin:0 0 4px; }
+  header .sub { color:var(--muted); font-size:13px; }
+  .section { background:#fff; border:1px solid var(--line); border-radius:14px;
+             padding:18px 20px; margin-bottom:16px; box-shadow:0 2px 12px rgba(30,60,120,.04); }
+  .section h2 { font-size:15px; margin:0 0 14px; padding-left:9px; border-left:4px solid var(--blue); }
+
+  /* 预报卡片 */
+  .grid { display:flex; gap:10px; overflow-x:auto; padding-bottom:6px; }
+  .fc { flex:0 0 auto; width:112px; border:1px solid var(--line); border-radius:12px;
+        padding:12px 6px; text-align:center; background:#fbfcfe; }
+  .fc .day { font-size:14px; font-weight:600; }
+  .fc .date { font-size:11px; color:var(--muted); }
+  .fc .pm { font-size:26px; font-weight:700; margin:10px 0 4px; line-height:1; }
+  .fc .pm small { font-size:11px; font-weight:400; color:var(--muted); }
+  .fc .lvl { display:inline-block; font-size:11px; color:#fff; padding:2px 10px; border-radius:999px; }
+  .fc .meta { font-size:11px; color:var(--muted); margin-top:10px; text-align:left;
+              border-top:1px dashed var(--line); padding-top:8px; line-height:1.9; }
+  .fc .meta b { color:var(--ink); font-weight:500; }
+  .fc .act { font-size:11px; color:var(--muted); margin-top:2px; }
+
+  /* 状态 / 错误 */
+  .status { margin-top:10px; font-size:13px; color:var(--blue); }
+  .err { margin-top:10px; font-size:13px; color:#c0392b; background:#fdecea;
+         border-radius:9px; padding:10px 12px; }
+  .banner { margin-top:10px; font-size:12px; color:#8a6d1a; background:#fdf6e3;
+            border-radius:9px; padding:8px 12px; }
+
+  /* 历史回放 */
+  .picker { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+  input[type=date] { font-size:15px; padding:9px 12px; border:1px solid var(--line);
           border-radius:9px; background:#fbfcfe; color:var(--ink); }
   input[type=date]:focus { outline:none; border-color:var(--blue); }
-  .hint { font-size:13px; color:var(--muted); margin-top:10px; }
-  .status { margin-top:12px; font-size:14px; color:var(--blue); }
-  .err { margin-top:12px; font-size:14px; color:#c0392b; background:#fdecea; border-radius:9px; padding:10px 12px; }
-  .result .pm { font-size:42px; font-weight:700; }
-  .result .pm small { font-size:16px; color:var(--muted); font-weight:400; }
-  .level-badge { display:inline-block; margin-top:10px; padding:6px 16px; border-radius:999px;
-                 color:#fff; font-weight:600; font-size:15px; }
-  .actual { margin-top:12px; font-size:14px; color:#33404f; background:#f6f8fb;
-            border-radius:10px; padding:12px 14px; }
-  .actual b { color:var(--ink); }
-  .advice { margin:12px 0 0; padding:12px 14px; background:#f6f8fb; border-radius:10px;
-            color:#33404f; font-size:14px; }
-  .meteo { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; }
-  .meteo .cell { background:#f7f9fc; border:1px solid var(--line); border-radius:9px; padding:9px 12px; }
-  .meteo .cell .k { font-size:12px; color:var(--muted); }
-  .meteo .cell .v { font-size:16px; font-weight:600; }
-  .tag { display:inline-block; margin-left:8px; font-size:11px; padding:1px 8px; border-radius:6px;
-         background:#eef3fc; color:var(--blue); vertical-align:middle; }
-  .note { font-size:12.5px; color:var(--muted); background:#fff; border:1px dashed var(--line);
-          border-radius:10px; padding:12px 14px; }
+  .detail { display:none; margin-top:16px; }
+  .detail .head { display:flex; align-items:baseline; gap:12px; flex-wrap:wrap; }
+  .detail .big { font-size:36px; font-weight:700; }
+  .detail .big small { font-size:14px; color:var(--muted); font-weight:400; }
+  .detail .badge { display:inline-block; padding:5px 14px; border-radius:999px; color:#fff;
+                   font-weight:600; font-size:13px; }
+  .detail .advice { margin:10px 0; padding:11px 13px; background:#f6f8fb; border-radius:9px;
+                    font-size:13px; color:#33404f; }
+  .detail .meteo { display:grid; grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); gap:8px; }
+  .detail .meteo .cell { background:#f7f9fc; border:1px solid var(--line); border-radius:8px; padding:7px 10px; }
+  .detail .meteo .k { font-size:11px; color:var(--muted); }
+  .detail .meteo .v { font-size:14px; font-weight:600; }
+
+  .note { font-size:12px; color:var(--muted); line-height:1.8; }
   .note code { background:#eef3fc; padding:1px 6px; border-radius:4px; }
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <h1>成都 PM2.5 浓度预测</h1>
-    <div class="sub">基于 MindSpore MLP · 历史日期回放 + 未来日期气象预报预测</div>
+    <h1>成都 · 空气质量预报</h1>
+    <div class="sub">基于 MindSpore MLP · 未来 7 天 PM2.5 预测</div>
   </header>
 
-  <div class="card">
-    <h2>选择日期</h2>
-    <div class="picker">
-      <input type="date" id="date" onchange="onDateChange()">
-      <span class="hint" id="rangeHint"></span>
-    </div>
-    <div class="hint">历史日期（至 <span id="maxDate"></span>）用当日真实观测；未来日期用 Open-Meteo 气象预报。</div>
-    <div class="status" id="status"></div>
+  <div class="section">
+    <h2>未来 7 天预报</h2>
+    <div class="grid" id="grid"></div>
+    <div class="detail" id="forecastDetail" style="margin-top:14px"></div>
+    <div class="status" id="status">正在获取气象预报…</div>
+    <div class="banner" id="banner" style="display:none"></div>
     <div class="err" id="err" style="display:none"></div>
   </div>
 
-  <div class="card result" id="result">
-    <h2>预测结果</h2>
-    <div class="pm">预测 <span id="pm25">--</span><small> μg/m³</small></div>
-    <div><span class="level-badge" id="level">--</span></div>
-    <div class="actual" id="actual"></div>
-    <p class="advice" id="advice"></p>
-  </div>
-
-  <div class="card" id="meteoCard">
-    <h2 id="meteoTitle">该日输入特征</h2>
-    <div class="meteo" id="meteo"></div>
+  <div class="section">
+    <h2>历史回放</h2>
+    <div class="picker">
+      <input type="date" id="date" onchange="onDateChange()">
+      <span style="font-size:13px;color:var(--muted)" id="rangeHint"></span>
+    </div>
+    <div class="detail" id="detail"></div>
   </div>
 
   <div class="note">
     模型：<code>MindSpore MLP</code>（69 特征 → 256 → 128 → 1），测试集 R² = <span id="testR2"></span>、RMSE ≈ <span id="testRmse"></span> μg/m³。<br>
     历史数据：污染物来自 CNEMC 监测网络，气象来自 ERA5 再分析（<span id="histRange"></span>）。<br>
-    未来预测：气象来自 <code>Open-Meteo</code> 预报 API；历史滞后/滑动特征沿用最近一次观测，
-    时间编码按所选日期重算。
+    未来预报：气象来自 <code>Open-Meteo</code> 预报 API；PM2.5 为模型预测值，历史滞后特征沿用最近观测，
+    预报值存在不确定性，仅供出行参考。
   </div>
 </div>
 
@@ -202,8 +210,9 @@ const MODEL = __PAYLOAD__;
 const IDX = new Map(MODEL.dates.map((d, i) => [d, i]));
 const MIN_DATE = MODEL.dates[0];
 const MAX_DATE = MODEL.dates[MODEL.dates.length - 1];
-const BASE = MODEL.X[MODEL.X.length - 1];  // 最近一次观测的 69 特征，作为未来预测的历史上下文
-const FORECAST_DAYS = 7;                   // 未来最多预报天数
+const BASE = MODEL.X[MODEL.X.length - 1];
+const FORECAST_DAYS = 7;
+const WEEK = ['周日','周一','周二','周三','周四','周五','周六'];
 
 function matvec(W, x){
   const out = new Array(W.length);
@@ -241,93 +250,94 @@ function parseDate(s){
   const isWeekend = (date.getDay() === 0 || date.getDay() === 6);
   return { month: m, doy: doy, isWeekend: isWeekend };
 }
+function dayLabel(dateStr){
+  const today = toDateStr(new Date());
+  const tmr = toDateStr(new Date(Date.now() + 86400000));
+  if (dateStr === today) return '今天';
+  if (dateStr === tmr) return '明天';
+  return WEEK[new Date(dateStr + 'T00:00:00').getDay()];
+}
 
 function levelInfo(pm){
-  if (pm <= 35)  return { name:'优',   color:'#00a54f', advice:'空气质量令人满意，基本无空气污染，适合各类户外活动。' };
-  if (pm <= 75)  return { name:'良',   color:'#b8860b', advice:'空气质量可接受，仅极少数异常敏感人群应减少长时间户外剧烈运动。' };
-  if (pm <= 115) return { name:'轻度污染', color:'#e67e22', advice:'敏感人群（儿童、老人及心肺疾病患者）应减少户外活动，外出建议佩戴口罩。' };
-  if (pm <= 150) return { name:'中度污染', color:'#d33b2f', advice:'建议减少户外活动，外出佩戴口罩，关闭朝污染一侧的窗户。' };
-  if (pm <= 250) return { name:'重度污染', color:'#8e2f6b', advice:'尽量留在室内，关闭门窗，外出务必佩戴防护口罩，减少剧烈运动。' };
-  return { name:'严重污染', color:'#5c1a1a', advice:'避免外出，开启空气净化设备，做好个人防护。' };
+  if (pm <= 35)  return { name:'优',   color:'#00a54f' };
+  if (pm <= 75)  return { name:'良',   color:'#c9a227' };
+  if (pm <= 115) return { name:'轻度污染', color:'#e67e22' };
+  if (pm <= 150) return { name:'中度污染', color:'#d33b2f' };
+  if (pm <= 250) return { name:'重度污染', color:'#8e2f6b' };
+  return { name:'严重污染', color:'#5c1a1a' };
+}
+function adviceOf(pm){
+  if (pm <= 35)  return '空气质量令人满意，适合各类户外活动。';
+  if (pm <= 75)  return '空气质量可接受，敏感人群减少长时间户外剧烈运动。';
+  if (pm <= 115) return '敏感人群（儿童、老人及心肺疾病患者）减少户外活动，外出佩戴口罩。';
+  if (pm <= 150) return '建议减少户外活动，外出佩戴口罩。';
+  if (pm <= 250) return '尽量留在室内，关闭门窗，外出务必佩戴防护口罩。';
+  return '避免外出，开启空气净化设备，做好个人防护。';
 }
 
-function showError(msg){
-  const e = document.getElementById('err');
-  e.textContent = msg; e.style.display = 'block';
-  document.getElementById('status').textContent = '';
-}
-function clearError(){
-  document.getElementById('err').style.display = 'none';
-  document.getElementById('status').textContent = '';
-}
-
-function renderResult(pm, actual, adviceText){
-  document.getElementById('pm25').textContent = pm.toFixed(1);
-  const info = levelInfo(pm);
-  const badge = document.getElementById('level');
-  badge.textContent = '空气质量：' + info.name;
-  badge.style.background = info.color;
-  document.getElementById('advice').textContent = info.advice;
-  document.getElementById('actual').innerHTML = adviceText;
-  document.getElementById('result').style.display = 'block';
-}
-
-function renderMeteoCells(vals, tag){
-  const cells = MODEL.meteos.map(([key, label, unit]) => {
-    const v = vals[key];
-    return '<div class="cell"><div class="k">' + label + ' (' + unit + ')</div>' +
-           '<div class="v">' + (v === null || v === undefined ? '—' : round(v, 2)) + '</div></div>';
-  }).join('');
-  document.getElementById('meteo').innerHTML = cells;
-  document.getElementById('meteoTitle').innerHTML = '该日输入特征' + (tag ? '<span class="tag">' + tag + '</span>' : '');
+// ---- 渲染一张卡片 ----
+function cardHtml(o, onclickStr){
+  const info = levelInfo(o.pm);
+  const temp = (o.tmax !== null && o.tmin !== null)
+    ? Math.round(o.tmax) + '°/' + Math.round(o.tmin) + '°'
+    : (o.temp !== null ? Math.round(o.temp) + '°' : '—');
+  const wind = o.wind !== null && o.wind !== undefined ? o.wind.toFixed(1) : '—';
+  const hum  = o.hum  !== null && o.hum  !== undefined ? Math.round(o.hum) : '—';
+  const prec = o.prec !== null && o.prec !== undefined ? o.prec.toFixed(1) : '—';
+  const clickAttr = onclickStr ? ' onclick="' + onclickStr + '" style="cursor:pointer"' : '';
+  return '<div class="fc"' + clickAttr + '>'
+    + '<div class="day">' + o.label + '</div>'
+    + '<div class="date">' + o.date.slice(5) + '</div>'
+    + '<div class="pm" style="color:' + info.color + '">' + Math.round(o.pm) + '<small> μg</small></div>'
+    + '<div class="lvl" style="background:' + info.color + '">' + info.name + '</div>'
+    + '<div class="meta">'
+    + '<div><b>温度</b> ' + temp + '</div>'
+    + '<div><b>风速</b> ' + wind + ' m/s</div>'
+    + '<div><b>湿度</b> ' + hum + ' %</div>'
+    + '<div><b>降水</b> ' + prec + ' mm</div>'
+    + (o.actual !== null && o.actual !== undefined ? '<div class="act">实测 ' + o.actual.toFixed(0) + '</div>' : '')
+    + '</div></div>';
 }
 
-// ---------- 数据范围内：查表 ----------
-function predictFromTable(dateStr){
-  const i = IDX.get(dateStr);
-  const x = MODEL.X[i];
-  const pm = clamp(forwardStd(standardize(x)));
-  const actual = MODEL.y[i];
-  const err = pm - actual;
-  const adviceText = '当日实测 PM2.5：<b>' + actual.toFixed(1) + '</b> μg/m³　' +
-    '预测误差：<b>' + (err >= 0 ? '+' : '') + err.toFixed(1) + '</b> μg/m³';
-  renderResult(pm, actual, adviceText);
-  const vals = {};
-  MODEL.meteos_keys.forEach(k => { vals[k] = x[colOf(k)]; });
-  renderMeteoCells(vals, '真实观测');
-}
-
-// ---------- 数据范围外：Open-Meteo 预报 ----------
-function buildForecastUrl(dateStr){
-  const hourly = MODEL.meteos_keys.join(',');
-  return 'https://api.open-meteo.com/v1/forecast'
+// ---- 未来 7 天：Open-Meteo 预报 ----
+async function fetchForecast7(){
+  const today = new Date();
+  const start = toDateStr(today);
+  const end = toDateStr(new Date(today.getTime() + (FORECAST_DAYS - 1) * 86400000));
+  const url = 'https://api.open-meteo.com/v1/forecast'
     + '?latitude=' + MODEL.lat + '&longitude=' + MODEL.lon
-    + '&hourly=' + hourly
-    + '&wind_speed_unit=ms'   // 训练数据是 m/s，必须显式指定，API 默认 km/h
+    + '&hourly=' + MODEL.meteos_keys.join(',')
+    + '&wind_speed_unit=ms'
     + '&timezone=Asia%2FShanghai'
-    + '&start_date=' + dateStr + '&end_date=' + dateStr;
-}
-
-async function fetchWeather(dateStr){
-  const resp = await fetch(buildForecastUrl(dateStr));
+    + '&start_date=' + start + '&end_date=' + end;
+  const resp = await fetch(url);
   if (!resp.ok) throw new Error('API 返回 ' + resp.status);
   const data = await resp.json();
   const h = data && data.hourly;
   if (!h || !Array.isArray(h.time)) throw new Error('响应缺少 hourly 数据');
-  const idxs = [];
-  for (let i = 0; i < h.time.length; i++) if (h.time[i].slice(0, 10) === dateStr) idxs.push(i);
-  if (!idxs.length) throw new Error('该日期无预报数据（可能超出预报范围）');
-  const agg = {};
-  for (const k of MODEL.meteos_keys){
-    if (!h[k]){ agg[k] = null; continue; }   // 变量缺失 → 用最近观测兜底
-    let s = 0;
-    for (const i of idxs) s += h[k][i];
-    agg[k] = (k === MODEL.sum_key) ? s : s / idxs.length;
+  const days = [];
+  for (let d = 0; d < FORECAST_DAYS; d++){
+    const dateStr = toDateStr(new Date(today.getTime() + d * 86400000));
+    const idxs = [];
+    for (let i = 0; i < h.time.length; i++) if (h.time[i].slice(0, 10) === dateStr) idxs.push(i);
+    if (!idxs.length) continue;
+    const meteo = {};
+    for (const k of MODEL.meteos_keys){
+      if (!h[k]){ meteo[k] = null; continue; }
+      let s = 0; for (const i of idxs) s += h[k][i];
+      meteo[k] = (k === MODEL.sum_key) ? s : s / idxs.length;
+    }
+    let tmax = null, tmin = null;
+    if (h.temperature_2m){
+      const ts = idxs.map(i => h.temperature_2m[i]);
+      tmax = Math.max.apply(null, ts); tmin = Math.min.apply(null, ts);
+    }
+    days.push({ date: dateStr, meteo: meteo, tmax: tmax, tmin: tmin });
   }
-  return agg;
+  if (!days.length) throw new Error('无预报数据');
+  return days;
 }
 
-// 用“最近观测历史 + 预报气象 + 时间编码”构造 69 维特征
 function buildForecastFeatures(meteo, dateStr){
   const x = BASE.slice();
   const set = (name, val) => { const i = colOf(name); if (i >= 0 && val !== null && isFinite(val)) x[i] = val; };
@@ -348,48 +358,108 @@ function buildForecastFeatures(meteo, dateStr){
   return x;
 }
 
-async function predictFromForecast(dateStr){
-  document.getElementById('status').textContent = '正在获取 Open-Meteo 气象预报…';
-  try {
-    const meteo = await fetchWeather(dateStr);
-    const x = buildForecastFeatures(meteo, dateStr);
-    const pm = clamp(forwardStd(standardize(x)));
-    renderResult(pm, null, '该日气象来自 <b>Open-Meteo 预报</b>，历史特征沿用最近观测（' + MAX_DATE + '），无实测值可对比。');
-    renderMeteoCells(meteo, '预报');
-  } catch (err){
-    showError('获取气象预报失败：' + err.message + '。请确认网络可访问 api.open-meteo.com（可能需要代理）。');
-  }
-  document.getElementById('status').textContent = '';
+let forecastDays = [];
+function renderForecast(days){
+  forecastDays = days;
+  const html = days.map((d, idx) => {
+    const pm = clamp(forwardStd(standardize(buildForecastFeatures(d.meteo, d.date))));
+    return cardHtml({
+      label: dayLabel(d.date), date: d.date, pm: pm,
+      tmax: d.tmax, tmin: d.tmin, temp: d.meteo.temperature_2m,
+      wind: d.meteo.wind_speed_10m, hum: d.meteo.relative_humidity_2m,
+      prec: d.meteo.precipitation, actual: null,
+    }, 'showForecastDetail(' + idx + ')');
+  }).join('');
+  document.getElementById('grid').innerHTML = html;
 }
 
-// ---------- 入口 ----------
-function onDateChange(){
-  clearError();
-  const d = document.getElementById('date').value;
+function showForecastDetail(idx){
+  const d = forecastDays[idx];
   if (!d) return;
-  if (IDX.has(d)){
-    predictFromTable(d);
-    return;
-  }
-  const todayStr = toDateStr(new Date());
-  if (d > MAX_DATE && d < todayStr){
-    showError('该日期无可用数据：历史观测到 ' + MAX_DATE + '，气象预报从今天（' + todayStr + '）开始。');
-    return;
-  }
-  predictFromForecast(d);
+  const pm = clamp(forwardStd(standardize(buildForecastFeatures(d.meteo, d.date))));
+  const info = levelInfo(pm);
+  let meteoHtml = '';
+  MODEL.meteos.forEach(([key, label, unit]) => {
+    const v = d.meteo[key];
+    meteoHtml += '<div class="cell"><div class="k">' + label + ' (' + unit + ')</div>'
+      + '<div class="v">' + (v == null ? '—' : round(v, 2)) + '</div></div>';
+  });
+  const el = document.getElementById('forecastDetail');
+  el.innerHTML = '<div class="head">'
+    + '<div class="big">' + pm.toFixed(1) + '<small> μg/m³</small></div>'
+    + '<div class="badge" style="background:' + info.color + '">' + info.name + '</div>'
+    + '</div>'
+    + '<div class="advice">' + adviceOf(pm) + '</div>'
+    + '<div style="font-size:13px;color:var(--muted);margin-bottom:10px">'
+    + '该日气象来自 <b>Open-Meteo 预报</b>，历史特征沿用最近观测，无实测值可对比。</div>'
+    + '<div class="meteo">' + meteoHtml + '</div>';
+  el.style.display = 'block';
 }
 
-(function init(){
-  const dateEl = document.getElementById('date');
-  dateEl.min = MIN_DATE;
-  const max = new Date(); max.setDate(max.getDate() + FORECAST_DAYS);
-  dateEl.max = toDateStr(max);
-  dateEl.value = MAX_DATE;
-  document.getElementById('rangeHint').textContent = '历史 ' + MIN_DATE + ' ~ ' + MAX_DATE + '；未来可预报至 ' + dateEl.max;
-  document.getElementById('maxDate').textContent = MAX_DATE;
+// ---- 降级：最近 7 天历史 ----
+function renderHistoryFallback(){
+  const html = [];
+  for (let i = MODEL.dates.length - 7; i < MODEL.dates.length; i++){
+    const x = MODEL.X[i];
+    const pm = clamp(forwardStd(standardize(x)));
+    html.push(cardHtml({
+      label: dayLabel(MODEL.dates[i]), date: MODEL.dates[i], pm: pm,
+      temp: x[colOf('temperature_2m')], tmax: null, tmin: null,
+      wind: x[colOf('wind_speed_10m')], hum: x[colOf('relative_humidity_2m')],
+      prec: x[colOf('precipitation')], actual: MODEL.y[i],
+    }));
+  }
+  document.getElementById('grid').innerHTML = html.join('');
+}
+
+// ---- 历史回放（单日详情） ----
+function onDateChange(){
+  const d = document.getElementById('date').value;
+  const i = IDX.get(d);
+  const detail = document.getElementById('detail');
+  if (i === undefined){ detail.style.display = 'none'; return; }
+  const x = MODEL.X[i];
+  const pm = clamp(forwardStd(standardize(x)));
+  const actual = MODEL.y[i];
+  const info = levelInfo(pm);
+  const err = pm - actual;
+  let meteoHtml = '';
+  MODEL.meteos.forEach(([key, label, unit]) => {
+    meteoHtml += '<div class="cell"><div class="k">' + label + ' (' + unit + ')</div>'
+      + '<div class="v">' + round(x[colOf(key)], 2) + '</div></div>';
+  });
+  detail.innerHTML = '<div class="head">'
+    + '<div class="big">' + pm.toFixed(1) + '<small> μg/m³</small></div>'
+    + '<div class="badge" style="background:' + info.color + '">' + info.name + '</div>'
+    + '</div>'
+    + '<div class="advice">' + adviceOf(pm) + '</div>'
+    + '<div style="font-size:13px;color:var(--muted);margin-bottom:10px">'
+    + '当日实测 PM2.5：<b>' + actual.toFixed(1) + '</b> μg/m³　预测误差：<b>'
+    + (err >= 0 ? '+' : '') + err.toFixed(1) + '</b> μg/m³</div>'
+    + '<div class="meteo">' + meteoHtml + '</div>';
+  detail.style.display = 'block';
+}
+
+// ---- 入口 ----
+(async function init(){
   document.getElementById('histRange').textContent = MIN_DATE + ' ~ ' + MAX_DATE;
   document.getElementById('testR2').textContent = MODEL.test_r2.toFixed(3);
   document.getElementById('testRmse').textContent = MODEL.test_rmse.toFixed(1);
+  const dateEl = document.getElementById('date');
+  dateEl.min = MIN_DATE; dateEl.max = MAX_DATE; dateEl.value = MAX_DATE;
+  document.getElementById('rangeHint').textContent = '可选 ' + MIN_DATE + ' ~ ' + MAX_DATE;
+
+  try {
+    const days = await fetchForecast7();
+    renderForecast(days);
+    document.getElementById('status').textContent = '';
+  } catch (e) {
+    document.getElementById('status').textContent = '';
+    document.getElementById('banner').style.display = 'block';
+    document.getElementById('banner').textContent =
+      '未来预报 API 不可达（' + e.message + '），已降级展示最近 7 天历史数据。';
+    renderHistoryFallback();
+  }
   onDateChange();
 })();
 </script>
