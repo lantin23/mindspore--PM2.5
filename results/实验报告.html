@@ -21,27 +21,27 @@ code { background:#f2f5fa; padding:2px 6px; border-radius:4px; } pre { backgroun
 <p>实验日期：2026-11-23</p>
 
 <h2>1. 任务与数据</h2>
-<p>预测第 t 天 PM2.5 日均浓度。数据范围 2015-01-10 ~ 2026-08-01，共 4,334 天，沿用 A 同学交接的 69 个特征。所有滞后/窗口特征均以 <code>shift()</code> 构造，严格避免未来信息泄露。</p>
+<p>预测第 t 天 PM2.5 日均浓度。数据范围 2015-01-10 ~ 2026-08-01，共 4,222 天，沿用 A 同学交接的 69 个特征。所有滞后/窗口特征均以 <code>shift()</code> 构造，严格避免未来信息泄露。</p>
 
 <h2>2. 时间切分</h2>
 <table><tr><th>集合</th><th>行数</th><th>时间终点</th><th>用途</th></tr>
-<tr><td>训练集</td><td>3,033</td><td>2023-04-30</td><td>拟合参数</td></tr>
-<tr><td>验证集</td><td>650</td><td>2025-02-08</td><td>调参与早停</td></tr>
-<tr><td>测试集</td><td>651</td><td>2026-11-21</td><td>最终评估</td></tr>
+<tr><td>训练集</td><td>2,955</td><td>2023-02-11</td><td>拟合参数</td></tr>
+<tr><td>验证集</td><td>633</td><td>2024-11-05</td><td>调参与早停</td></tr>
+<tr><td>测试集</td><td>634</td><td>2026-08-01</td><td>最终评估</td></tr>
 </table>
 <p>切分严格按时间顺序，没有随机打乱。测试集只用于最终对比。</p>
 
 <h2>3. 模型设置</h2>
 <ul>
 <li><strong>线性回归</strong>：标准化后 OLS，复现 A 同学基线。</li>
-<li><strong>随机森林</strong>：验证集网格搜索 n_estimators 200/300、max_depth 10/20/30、min_samples_leaf 1/3/5。最优：{'n_estimators': 300, 'max_depth': 30, 'min_samples_leaf': 1}。</li>
-<li><strong>LSTM（MindSpore）</strong>：输入过去 window 天特征，形状 (batch, window, 69)，EarlyStopping patience=12，最多 80 epoch。最优：{'window': 7, 'hidden_size': 64, 'num_layers': 1, 'lr': 0.001}，早停于第 7 轮。</li>
-<li><strong>MindSpore MLP（新增加分模型）</strong>：标准化后经两层全连接层和 Dropout 输出预测，验证集网格搜索 hidden_size / Dropout / lr。最优：{'hidden1': 256, 'hidden2': 128, 'dropout': 0.1, 'lr': 0.001}，早停于第 15 轮。</li>
+<li><strong>随机森林</strong>：验证集网格搜索 n_estimators 200/300、max_depth 10/20/30、min_samples_leaf 1/3/5。最优：{'n_estimators': 200, 'max_depth': 30, 'min_samples_leaf': 1}。</li>
+<li><strong>LSTM（MindSpore）</strong>：输入过去 window 天特征，形状 (batch, window, 69)，EarlyStopping patience=12，最多 80 epoch。最优：{'window': 14, 'hidden_size': 64, 'num_layers': 1, 'lr': 0.001}，早停于第 5 轮。</li>
+<li><strong>MindSpore MLP（新增加分模型）</strong>：标准化后经两层全连接层和 Dropout 输出预测，验证集网格搜索 hidden_size / Dropout / lr。最优：{'hidden1': 256, 'hidden2': 128, 'dropout': 0.1, 'lr': 0.001}，早停于第 13 轮。</li>
 </ul>
 <p class="note">LSTM 因序列窗口会少评估测试集前若干天，这是时序建模的正常处理。</p>
 
 <h2>4. 统一评估结果</h2>
-<table><tr><th>模型</th><th>RMSE</th><th>MAE</th><th>R²</th><th>超过线性基线</th></tr><tr><td class='left'>Naive（昨日=今日）</td><td>13.020</td><td>9.090</td><td>0.6259</td><td>否</td></tr><tr><td class='left'>线性回归</td><td>13.190</td><td>10.465</td><td>0.6160</td><td>基线（参照）</td></tr><tr><td class='left'>随机森林</td><td>11.143</td><td>8.124</td><td>0.7260</td><td>是</td></tr><tr><td class='left'>LSTM</td><td>14.675</td><td>11.801</td><td>0.5289</td><td>否</td></tr><tr><td class='left'>MindSpore MLP</td><td>11.421</td><td>8.377</td><td>0.7752</td><td>是</td></tr></table>
+<table><tr><th>模型</th><th>RMSE</th><th>MAE</th><th>R²</th><th>超过线性基线</th></tr><tr><td class='left'>Naive（昨日=今日）</td><td>14.916</td><td>10.139</td><td>0.6166</td><td>否</td></tr><tr><td class='left'>线性回归</td><td>13.835</td><td>10.757</td><td>0.6701</td><td>基线（参照）</td></tr><tr><td class='left'>随机森林</td><td>12.388</td><td>8.870</td><td>0.7355</td><td>是</td></tr><tr><td class='left'>LSTM</td><td>15.884</td><td>12.122</td><td>0.5698</td><td>否</td></tr><tr><td class='left'>MindSpore MLP</td><td>11.266</td><td>7.917</td><td>0.7813</td><td>是</td></tr></table>
 <p>总体最优模型：<strong>MindSpore MLP</strong>。</p>
 <div class="figure"><figure><img src="model_comparison.png"><figcaption>图 1　三指标对比</figcaption></figure></div>
 

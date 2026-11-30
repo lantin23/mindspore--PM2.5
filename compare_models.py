@@ -29,6 +29,9 @@ from sklearn.linear_model import LinearRegression   # 线性回归模型
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score  # 评价指标
 from sklearn.preprocessing import StandardScaler    # 特征标准化工具
 
+# 复用生产模型的 config.json 读取，保证切分口径与 MLP 一致（见 mindspore_mlp.py）
+from mindspore_mlp import load_config
+
 # -----------------------------------------------------------------------------
 # 路径配置
 # -----------------------------------------------------------------------------
@@ -417,11 +420,15 @@ def main():
     df = pd.read_csv(FEATURE_TABLE, parse_dates=["date_d"])
     n = len(df)
 
-    # 时间序列切分：前 70% 训练，中间 15% 验证，最后 15% 测试。
+    # 时间序列切分：训练/验证/测试按时间顺序（前 70% / 中 15% / 后 15%）。
     # 【重点】绝对不能随机打乱！否则 2024 年数据可能出现在训练集，2023 年在测试集，
     # 模型等于“看过未来”，指标会虚高。
-    train_end, val_end = int(n * 0.7), int(n * 0.85)
-    train, val, test = df.iloc[:train_end], df.iloc[train_end:val_end], df.iloc[val_end:]
+    # 切分边界统一从 config.json 读取，与 MLP 落在同一测试段上，指标才可直接对比。
+    cfg_fixed = load_config()
+    train_end = cfg_fixed.get("train_end", int(n * 0.7))
+    val_end = cfg_fixed.get("val_end", int(n * 0.85))
+    test_end = cfg_fixed.get("test_end", n)
+    train, val, test = df.iloc[:train_end], df.iloc[train_end:val_end], df.iloc[val_end:test_end]
 
     # X = 特征矩阵（模型输入），y = 目标向量（模型要预测的值）
     X_train = train[feature_cols].values

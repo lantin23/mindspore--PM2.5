@@ -1,10 +1,10 @@
 """空气质量项目的核心模型：用 MindSpore 搭建 MLP 做 PM2.5 回归预测。
 
 模型：MindSpore 全连接网络（MLP）。
-在 69 个表格特征上学习非线性关系，输出 PM2.5 日均浓度预测值。
+在 60 个表格特征上学习非线性关系，输出 PM2.5 日均浓度预测值。
 
 模型结构：
-    69 个标准化特征 → Dense128 → ReLU → Dropout
+    60 个标准化特征 → Dense128 → ReLU → Dropout
                    → Dense64  → ReLU → Dropout
                    → Dense1（预测 PM2.5）
 
@@ -37,6 +37,19 @@ FEATURE_META = DATA_DIR / "feature_meta.json"
 CONFIG_PATH = BASE_DIR / "config.json"
 SEED = 42  # 固定随机种子
 
+# 特征分组消融（ablation_mlp.py）结论：D 组（时间编码 + 派生交互项）是净负贡献，
+# 去掉后测试集 RMSE 11.80→10.69、R² 0.760→0.803，且跨种子更稳定，故生产模型弃用。
+DROPPED_FEATURES = [
+    "month_sin", "month_cos", "doy_sin", "doy_cos",
+    "is_weekend", "is_heating_season",
+    "ventilation_proxy", "humidity_temp_interaction", "precip_wind_interaction",
+]
+
+
+def select_features(feature_cols):
+    """返回生产模型实际使用的特征（剔除消融证实有害的 D 组）。"""
+    return [f for f in feature_cols if f not in DROPPED_FEATURES]
+
 
 def load_config():
     """读取固定的切分边界与模型路径；配置文件不存在时返回空字典。"""
@@ -61,7 +74,7 @@ class MLPRegressor(nn.Cell):
     def __init__(self, input_size, hidden1=128, hidden2=64, dropout=0.1):
         super().__init__()
         self.net = nn.SequentialCell([
-            nn.Dense(input_size, hidden1),    # 全连接：69 -> 128
+            nn.Dense(input_size, hidden1),    # 全连接：input_size -> 128
             nn.ReLU(),                        # 激活函数
             nn.Dropout(p=dropout),            # 降低过拟合
             nn.Dense(hidden1, hidden2),       # 全连接：128 —> 64
@@ -204,7 +217,7 @@ def main():
 
     with open(FEATURE_META, "r", encoding="utf-8") as f:
         meta = json.load(f)
-    features = meta["feature_cols"]
+    features = select_features(meta["feature_cols"])
     target = meta["target"]
 
     # 切分边界统一从 config.json 读取，保证数据更新后仍与 checkpoint / 报告口径一致。

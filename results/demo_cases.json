@@ -1,191 +1,191 @@
 {
   "model": "MindSpore MLP",
-  "test_r2": 0.7751967198127268,
-  "test_rmse": 11.42149809442274,
-  "test_mae": 8.376537083522951,
+  "test_r2": 0.7812898216980109,
+  "test_rmse": 11.265649805914235,
+  "test_mae": 7.916658144622393,
   "cases": [
     {
       "name": "高污染日",
-      "idx": 337,
-      "date": "2026-01-12",
-      "predicted": 122.1,
+      "idx": 78,
+      "date": "2025-01-23",
+      "predicted": 117.1,
       "actual": 144.0,
-      "error": 21.9,
+      "error": 26.9,
       "level": "中度污染",
       "color": "#D85A30",
       "advice": "建议减少户外活动，外出可佩戴口罩。",
       "features": [
         {
           "label": "昨日 PM2.5",
-          "value": 140.21
+          "value": 121.67
         },
         {
           "label": "昨日 PM10",
-          "value": 164.83
+          "value": 146.67
         },
         {
           "label": "近 7 天 PM2.5 均值",
-          "value": 69.74
+          "value": 69.55
         },
         {
           "label": "风速",
-          "value": 2.65
+          "value": 4.28
         },
         {
           "label": "相对湿度",
-          "value": 73.54
+          "value": 88.75
         },
         {
           "label": "通风系数",
-          "value": 0.55
+          "value": 0.77
         }
       ]
     },
     {
       "name": "清洁日",
-      "idx": 578,
-      "date": "2026-09-10",
-      "predicted": 8.9,
-      "actual": 3.9,
-      "error": 5.0,
+      "idx": 12,
+      "date": "2024-11-18",
+      "predicted": 11.7,
+      "actual": 4.2,
+      "error": 7.5,
       "level": "优",
       "color": "#1D9E75",
       "advice": "适合户外活动，无需特别防护。",
       "features": [
         {
           "label": "昨日 PM2.5",
-          "value": 8.49
+          "value": 7.75
         },
         {
           "label": "昨日 PM10",
-          "value": 17.38
+          "value": 23.25
         },
         {
           "label": "近 7 天 PM2.5 均值",
-          "value": 40.68
+          "value": 25.58
         },
         {
           "label": "风速",
-          "value": 2.14
+          "value": 7.7
         },
         {
           "label": "相对湿度",
-          "value": 79.42
+          "value": 71.54
         },
         {
           "label": "通风系数",
-          "value": 1.74
+          "value": 6.08
         }
       ]
     },
     {
       "name": "典型日",
-      "idx": 624,
-      "date": "2026-10-26",
-      "predicted": 39.7,
-      "actual": 26.2,
-      "error": 13.5,
-      "level": "良",
-      "color": "#639922",
-      "advice": "一般人群可正常活动，敏感人群留意变化。",
-      "features": [
-        {
-          "label": "昨日 PM2.5",
-          "value": 30.01
-        },
-        {
-          "label": "昨日 PM10",
-          "value": 42.62
-        },
-        {
-          "label": "近 7 天 PM2.5 均值",
-          "value": 25.37
-        },
-        {
-          "label": "风速",
-          "value": 1.27
-        },
-        {
-          "label": "相对湿度",
-          "value": 79.17
-        },
-        {
-          "label": "通风系数",
-          "value": 0.48
-        }
-      ]
-    },
-    {
-      "name": "预测偏差最大日",
-      "idx": 89,
-      "date": "2025-05-09",
-      "predicted": 20.8,
-      "actual": 74.0,
-      "error": 53.2,
+      "idx": 587,
+      "date": "2026-06-16",
+      "predicted": 33.3,
+      "actual": 28.2,
+      "error": 5.1,
       "level": "优",
       "color": "#1D9E75",
       "advice": "适合户外活动，无需特别防护。",
       "features": [
         {
           "label": "昨日 PM2.5",
-          "value": 22.0
+          "value": 43.54
         },
         {
           "label": "昨日 PM10",
-          "value": 34.12
+          "value": 55.42
         },
         {
           "label": "近 7 天 PM2.5 均值",
-          "value": 25.45
+          "value": 25.35
         },
         {
           "label": "风速",
-          "value": 6.33
+          "value": 4.16
         },
         {
           "label": "相对湿度",
-          "value": 41.25
+          "value": 72.0
         },
         {
           "label": "通风系数",
-          "value": 4.99
+          "value": 1.17
         }
       ]
     },
     {
-      "name": "最近一天",
-      "idx": 650,
-      "date": "2026-11-21",
-      "predicted": 50.0,
-      "actual": 45.0,
-      "error": 5.0,
+      "name": "预测偏差最大日",
+      "idx": 84,
+      "date": "2025-01-29",
+      "predicted": 52.0,
+      "actual": 144.0,
+      "error": 92.0,
       "level": "良",
       "color": "#639922",
       "advice": "一般人群可正常活动，敏感人群留意变化。",
       "features": [
         {
           "label": "昨日 PM2.5",
-          "value": 34.17
+          "value": 53.71
         },
         {
           "label": "昨日 PM10",
-          "value": 48.52
+          "value": 89.42
         },
         {
           "label": "近 7 天 PM2.5 均值",
-          "value": 34.92
+          "value": 68.6
         },
         {
           "label": "风速",
-          "value": 0.71
+          "value": 2.87
         },
         {
           "label": "相对湿度",
-          "value": 75.33
+          "value": 69.08
         },
         {
           "label": "通风系数",
-          "value": 0.21
+          "value": 1.06
+        }
+      ]
+    },
+    {
+      "name": "最近一天",
+      "idx": 633,
+      "date": "2026-08-01",
+      "predicted": 9.3,
+      "actual": 8.0,
+      "error": 1.3,
+      "level": "优",
+      "color": "#1D9E75",
+      "advice": "适合户外活动，无需特别防护。",
+      "features": [
+        {
+          "label": "昨日 PM2.5",
+          "value": 13.12
+        },
+        {
+          "label": "昨日 PM10",
+          "value": 17.92
+        },
+        {
+          "label": "近 7 天 PM2.5 均值",
+          "value": 16.43
+        },
+        {
+          "label": "风速",
+          "value": 10.33
+        },
+        {
+          "label": "相对湿度",
+          "value": 91.79
+        },
+        {
+          "label": "通风系数",
+          "value": 5.21
         }
       ]
     }

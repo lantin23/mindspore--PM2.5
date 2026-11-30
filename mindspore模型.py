@@ -26,7 +26,7 @@ import pandas as pd
 from sklearn.preprocessing import StandardScaler
 
 # 复用 MLP 脚本中定义好的网络、预测函数和统一配置
-from mindspore_mlp import MLPRegressor, evaluate, load_config, predict_batches
+from mindspore_mlp import MLPRegressor, evaluate, load_config, predict_batches, select_features
 
 BASE_DIR = Path(__file__).resolve().parent
 DATA_DIR = BASE_DIR / "data" / "output"
@@ -45,7 +45,7 @@ def main():
     with open(FEATURE_META, "r", encoding="utf-8") as f:
         meta = json.load(f)
 
-    feature_cols = meta["feature_cols"]      # 69个输入特征的名字
+    feature_cols = select_features(meta["feature_cols"])  # 生产模型实际使用的 60 个特征
     target = meta["target"]                  # 预测目标：PM2.5
     cfg = mlp_result["best_params"]          # 网络搜索得到的最优参数
     ckpt_path = BASE_DIR / mlp_result["checkpoint"]     # 训练好的模型参数文件
@@ -115,7 +115,7 @@ def main():
     plt.close()
 
     print("模型：MindSpore MLP")
-    print(f"测试集指标：RMSE={metrics['rmse']:.3f}, MAE={metrics['mae']:.3f}, R²={metrics['r2']:.4f}")
+    print(f"测试集指标：RMSE={metrics['rmse']:.3f}, MAE={metrics['mae']:.3f}, R2={metrics['r2']:.4f}")
     print(f"结果已保存：{RESULT_DIR}")
 
 

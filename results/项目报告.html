@@ -22,11 +22,11 @@ code { background:#f2f5fa; padding:2px 6px; border-radius:4px; } pre { backgroun
 <p>使用华为 MindSpore 构建全连接神经网络，完成 PM2.5 日均浓度回归预测。</p>
 
 <h2>2. 数据与特征</h2>
-<p>数据范围 2015-01-10 至 2026-08-01，共 4,222 天，69 个特征。严格按时间顺序划分：训练 2,955 天、验证 633 天、测试 634 天。所有滞后/窗口特征均使用 <code>shift()</code> 构造，避免未来信息泄露。</p>
+<p>数据范围 2015-01-10 至 2026-08-01，共 4,222 天，60 个特征。严格按时间顺序划分：训练 2,955 天、验证 633 天、测试 634 天。所有滞后/窗口特征均使用 <code>shift()</code> 构造，避免未来信息泄露。</p>
 
 <h2>3. 模型结构</h2>
-<p><code>输入69维 → Dense(256) → ReLU → Dropout(0.1) → Dense(128) → ReLU → Dropout(0.1) → Dense(1)</code></p>
-<p>使用 ReLU 引入非线性、Dropout 抑制过拟合，并通过验证集早停在第 15 轮取得最佳参数。</p>
+<p><code>输入60维 → Dense(256) → ReLU → Dropout(0.1) → Dense(128) → ReLU → Dropout(0.1) → Dense(1)</code></p>
+<p>使用 ReLU 引入非线性、Dropout 抑制过拟合，并通过验证集早停在第 13 轮取得最佳参数。</p>
 
 <h2>4. 训练配置</h2>
 <table>
@@ -43,9 +43,9 @@ code { background:#f2f5fa; padding:2px 6px; border-radius:4px; } pre { backgroun
 <h2>5. 实验结果</h2>
 <table>
 <tr><th>指标</th><th>数值</th></tr>
-<tr><td>RMSE</td><td><strong>11.421</strong> μg/m³</td></tr>
-<tr><td>MAE</td><td><strong>8.377</strong> μg/m³</td></tr>
-<tr><td>R²</td><td><strong>0.7752</strong></td></tr>
+<tr><td>RMSE</td><td><strong>11.266</strong> μg/m³</td></tr>
+<tr><td>MAE</td><td><strong>7.917</strong> μg/m³</td></tr>
+<tr><td>R²</td><td><strong>0.7813</strong></td></tr>
 </table>
 <div class="figure"><figure><img src="mlp_training.png"><figcaption>图 1　训练损失与验证 RMSE</figcaption></figure></div>
 <div class="figure"><figure><img src="best_model_predictions.png"><figcaption>图 2　测试集最后 180 天预测效果</figcaption></figure></div>

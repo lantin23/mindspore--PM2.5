@@ -1,7 +1,7 @@
 {
   "model": "MindSporeMLP",
   "framework": "MindSpore 2.9.0",
-  "checkpoint": "model/mindspore_mlp_best20261128-143603-431.ckpt",
+  "checkpoint": "model/mindspore_mlp_best20261130-154246-790.ckpt",
   "best_params": {
     "hidden1": 256,
     "hidden2": 128,
@@ -9,8 +9,8 @@
     "lr": 0.001
   },
   "test_metrics": {
-    "rmse": 11.42149809442274,
-    "mae": 8.376537083522951,
-    "r2": 0.7751967198127268
+    "rmse": 11.265649805914235,
+    "mae": 7.916658144622393,
+    "r2": 0.7812898216980109
   }
 }

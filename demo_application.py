@@ -26,7 +26,7 @@ import numpy as np
 import pandas as pd
 from sklearn.preprocessing import StandardScaler
 
-from mindspore_mlp import MLPRegressor, predict_batches
+from mindspore_mlp import MLPRegressor, predict_batches, select_features, load_config
 
 BASE_DIR = Path(__file__).resolve().parent
 DATA_DIR = BASE_DIR / "data" / "output"
@@ -69,7 +69,7 @@ def main():
     with open(MLP_RESULT, "r", encoding="utf-8") as f:
         mlp_result = json.load(f)
 
-    features = meta["feature_cols"]
+    features = select_features(meta["feature_cols"])
     target = meta["target"]
     cfg = mlp_result["best_params"]
     ckpt_path = BASE_DIR / mlp_result["checkpoint"]
@@ -79,8 +79,11 @@ def main():
 
     df = pd.read_csv(FEATURE_TABLE, parse_dates=["date_d"])
     n = len(df)
-    train_end, val_end = int(n * 0.7), int(n * 0.85)
-    train, test = df.iloc[:train_end], df.iloc[val_end:]
+    cfg_fixed = load_config()
+    train_end = cfg_fixed.get("train_end", int(n * 0.7))
+    val_end = cfg_fixed.get("val_end", int(n * 0.85))
+    test_end = cfg_fixed.get("test_end", n)
+    train, test = df.iloc[:train_end], df.iloc[val_end:test_end]
 
     x_scaler = StandardScaler()
     X_train = x_scaler.fit_transform(train[features].values)
@@ -295,7 +298,7 @@ HTML_TEMPLATE = """<!doctype html>
 <body>
 <main class="wrap">
   <header>
-    <h1>成都 PM2.5 预测模型 · 实际应用演示</h1>
+    <h1>成都 PM2.5 预测模型测试结果展示</h1>
     <p class="sub">模型：MindSpore MLP　|　点击案例或图表，查看模型如何把输入特征转成浓度预测、空气质量等级与行动建议。</p>
   </header>
 

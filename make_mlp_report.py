@@ -31,7 +31,7 @@ def write_markdown(data):
 ## 2. 数据与特征
 
 - 数据范围：2015-01-10 至 2026-08-01，共 4,222 天。
-- 特征数量：69 个，包含滞后特征、滑动窗口统计、差分特征、交互特征、气象与时间编码。
+- 特征数量：60 个，包含滞后特征、滑动窗口统计、差分特征、共污染物与气象要素（经分组消融弃用 9 个时间编码/交互特征）。
 - 目标变量：PM2.5 日均浓度（μg/m³）。
 - 严格按时间顺序划分：训练集 2,955 天、验证集 633 天、测试集 634 天。
 - 所有滞后与滑动窗口特征都先 `shift()` 再计算，确保不使用未来信息。
@@ -40,7 +40,7 @@ def write_markdown(data):
 
 本模型使用 MindSpore 2.9.0 实现，结构为：
 
-`输入 69 维 → Dense({cfg['hidden1']}) → ReLU → Dropout({cfg['dropout']}) → Dense({cfg['hidden2']}) → ReLU → Dropout({cfg['dropout']}) → Dense(1)`
+`输入 60 维 → Dense({cfg['hidden1']}) → ReLU → Dropout({cfg['dropout']}) → Dense({cfg['hidden2']}) → ReLU → Dropout({cfg['dropout']}) → Dense(1)`
 
 特点：
 
@@ -139,10 +139,10 @@ code {{ background:#f2f5fa; padding:2px 6px; border-radius:4px; }} pre {{ backgr
 <p>使用华为 MindSpore 构建全连接神经网络，完成 PM2.5 日均浓度回归预测。</p>
 
 <h2>2. 数据与特征</h2>
-<p>数据范围 2015-01-10 至 2026-08-01，共 4,222 天，69 个特征。严格按时间顺序划分：训练 2,955 天、验证 633 天、测试 634 天。所有滞后/窗口特征均使用 <code>shift()</code> 构造，避免未来信息泄露。</p>
+<p>数据范围 2015-01-10 至 2026-08-01，共 4,222 天，60 个特征。严格按时间顺序划分：训练 2,955 天、验证 633 天、测试 634 天。所有滞后/窗口特征均使用 <code>shift()</code> 构造，避免未来信息泄露。</p>
 
 <h2>3. 模型结构</h2>
-<p><code>输入69维 → Dense({cfg['hidden1']}) → ReLU → Dropout({cfg['dropout']}) → Dense({cfg['hidden2']}) → ReLU → Dropout({cfg['dropout']}) → Dense(1)</code></p>
+<p><code>输入60维 → Dense({cfg['hidden1']}) → ReLU → Dropout({cfg['dropout']}) → Dense({cfg['hidden2']}) → ReLU → Dropout({cfg['dropout']}) → Dense(1)</code></p>
 <p>使用 ReLU 引入非线性、Dropout 抑制过拟合，并通过验证集早停在第 {data['best_epoch']} 轮取得最佳参数。</p>
 
 <h2>4. 训练配置</h2>

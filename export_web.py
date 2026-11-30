@@ -23,6 +23,8 @@ import numpy as np
 import pandas as pd
 from sklearn.preprocessing import StandardScaler
 
+from mindspore_mlp import select_features
+
 BASE_DIR = Path(__file__).resolve().parent
 FEATURE_TABLE = BASE_DIR / "data" / "output" / "feature_table_chengdu.csv"
 FEATURE_META = BASE_DIR / "data" / "output" / "feature_meta.json"
@@ -52,11 +54,11 @@ def numpy_forward(x_std, W1, b1, W2, b2, W3, b3):
 
 def main():
     meta = json.loads(FEATURE_META.read_text(encoding="utf-8"))
-    features = meta["feature_cols"]
+    features = select_features(meta["feature_cols"])
     target = meta["target"]
 
     cfg = json.loads(CONFIG_PATH.read_text(encoding="utf-8")) if CONFIG_PATH.exists() else {}
-    ckpt_path = BASE_DIR / cfg.get("checkpoint", "model/mindspore_mlp_best20261128-143603-431.ckpt")
+    ckpt_path = BASE_DIR / cfg.get("checkpoint", "model/mindspore_mlp_best20261130-152503-969.ckpt")
     scaler_end = cfg.get("scaler_end_date", "2023-02-11")
     mlp_result = json.loads((RESULT_DIR / "mindspore_mlp_results.json").read_text(encoding="utf-8"))
 
@@ -204,7 +206,7 @@ HTML_TEMPLATE = r"""<!doctype html>
   </div>
 
   <div class="note">
-    模型：<code>MindSpore MLP</code>（69 特征 → 256 → 128 → 1），测试集 R² = <span id="testR2"></span>、RMSE ≈ <span id="testRmse"></span> μg/m³。<br>
+    模型：<code>MindSpore MLP</code>（60 特征 → 128 → 64 → 1），测试集 R² = <span id="testR2"></span>、RMSE ≈ <span id="testRmse"></span> μg/m³。<br>
     历史数据：污染物来自 CNEMC 监测网络，气象来自 ERA5 再分析（<span id="histRange"></span>）。<br>
     未来预报：气象来自 <code>Open-Meteo</code> 预报 API；PM2.5 为模型预测值，历史滞后特征沿用最近观测，
     预报值存在不确定性，仅供出行参考。

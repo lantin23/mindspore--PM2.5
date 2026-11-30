@@ -213,9 +213,10 @@ def plot_mlp_history(results):
 
 def metrics_table(results):
     lines = []
+    linear_r2 = results["models"]["LinearRegression"]["test_metrics"]["r2"]
     for m in available_models(results):
         t = results["models"][m]["test_metrics"]
-        flag = "基线（参照）" if m == "LinearRegression" else ("是" if t["r2"] > 0.6701 else "否")
+        flag = "基线（参照）" if m == "LinearRegression" else ("是" if t["r2"] > linear_r2 else "否")
         lines.append(
             f"| {MODEL_LABELS[m]} | {t['rmse']:.3f} | {t['mae']:.3f} | {t['r2']:.4f} | {flag} |"
         )
@@ -232,6 +233,7 @@ def write_markdown(results):
         key=lambda m: results["models"][m]["test_metrics"]["r2"],
     )
     best_r2 = results["models"][best_model]["test_metrics"]["r2"]
+    linear_r2 = results["models"]["LinearRegression"]["test_metrics"]["r2"]
 
     text = f"""# 成都 PM2.5 日预测：五种模型对比实验报告
 
@@ -272,13 +274,13 @@ def write_markdown(results):
 
 ### 3.4 MindSpore MLP（新增加分模型）
 
-输入为标准化后的 69 个特征，经过两层全连接层和 Dropout 输出预测值。验证集网格搜索 hidden_size、Dropout 和学习率，最优参数：{mlp.get('best_params', '无')}，早停于第 {mlp.get('best_epoch', '无')} 轮。该模型既属于深度学习方法，又使用华为 MindSpore 实现，是本次实验的加分项与最终最优模型。
+输入为标准化后的 60 个特征（经分组消融弃用 9 个时间编码/交互特征），经过两层全连接层和 Dropout 输出预测值。验证集网格搜索 hidden_size、Dropout 和学习率，最优参数：{mlp.get('best_params', '无')}，早停于第 {mlp.get('best_epoch', '无')} 轮。该模型既属于深度学习方法，又使用华为 MindSpore 实现，是本次实验的加分项与最终最优模型。
 
 ## 4. 统一评估结果
 
 评估函数与交接文档一致：RMSE、MAE、R²。
 
-| 模型 | RMSE | MAE | R² | 是否超过线性基线 R²>0.6701 |
+| 模型 | RMSE | MAE | R² | 是否超过线性基线 R²>{linear_r2:.4f} |
 | --- | ---: | ---: | ---: | :---: |
 {metrics_table(results)}
 
@@ -344,9 +346,10 @@ python make_report.py
 def write_html(results):
     cfg = results["config"]
     row_parts = []
+    linear_r2 = results["models"]["LinearRegression"]["test_metrics"]["r2"]
     for m in available_models(results):
         t = results["models"][m]["test_metrics"]
-        flag = "基线（参照）" if m == "LinearRegression" else ("是" if t["r2"] > 0.6701 else "否")
+        flag = "基线（参照）" if m == "LinearRegression" else ("是" if t["r2"] > linear_r2 else "否")
         row_parts.append(
             f"<tr><td class='left'>{MODEL_LABELS[m]}</td>"
             f"<td>{t['rmse']:.3f}</td><td>{t['mae']:.3f}</td>"

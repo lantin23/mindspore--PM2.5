@@ -1,0 +1,249 @@
+{
+  "best_cfg": {
+    "hidden1": 256,
+    "hidden2": 128,
+    "dropout": 0.1,
+    "lr": 0.001
+  },
+  "groups": {
+    "A_PM25_auto": [
+      "PM2.5_lag1",
+      "PM2.5_lag2",
+      "PM2.5_lag3",
+      "PM2.5_lag4",
+      "PM2.5_lag5",
+      "PM2.5_lag6",
+      "PM2.5_lag7",
+      "PM2.5_rolling_mean_7",
+      "PM2.5_rolling_std_7",
+      "PM2.5_rolling_min_7",
+      "PM2.5_rolling_max_7",
+      "PM2.5_rolling_mean_14",
+      "PM2.5_rolling_std_14",
+      "PM2.5_rolling_min_14",
+      "PM2.5_rolling_max_14",
+      "PM2.5_rolling_mean_30",
+      "PM2.5_rolling_std_30",
+      "PM2.5_rolling_min_30",
+      "PM2.5_rolling_max_30",
+      "PM2.5_diff1",
+      "PM2.5_diff2",
+      "PM2.5_week_over_week"
+    ],
+    "B_co_pollutants": [
+      "PM10_lag1",
+      "PM10_lag2",
+      "PM10_lag3",
+      "PM10_lag4",
+      "PM10_lag5",
+      "PM10_lag6",
+      "PM10_lag7",
+      "NO2_lag1",
+      "NO2_lag2",
+      "NO2_lag3",
+      "NO2_lag4",
+      "NO2_lag5",
+      "NO2_lag6",
+      "NO2_lag7",
+      "O3_8h_lag1",
+      "O3_8h_lag2",
+      "O3_8h_lag3",
+      "O3_8h_lag4",
+      "O3_8h_lag5",
+      "O3_8h_lag6",
+      "O3_8h_lag7",
+      "SO2_lag1",
+      "CO_lag1",
+      "PM10_rolling_mean_7",
+      "PM10_rolling_std_7",
+      "PM10_rolling_mean_14",
+      "PM10_rolling_std_14",
+      "PM10_rolling_mean_30",
+      "PM10_rolling_std_30"
+    ],
+    "C_weather": [
+      "temperature_2m",
+      "relative_humidity_2m",
+      "precipitation",
+      "wind_speed_10m",
+      "wind_direction_10m",
+      "boundary_layer_height",
+      "surface_pressure",
+      "wind_speed_10m_rolling_mean_7",
+      "boundary_layer_height_rolling_mean_7"
+    ],
+    "D_temporal_derived": [
+      "month_sin",
+      "month_cos",
+      "doy_sin",
+      "doy_cos",
+      "is_weekend",
+      "is_heating_season",
+      "ventilation_proxy",
+      "humidity_temp_interaction",
+      "precip_wind_interaction"
+    ]
+  },
+  "results": {
+    "full": {
+      "n_features": 69,
+      "seeds": [
+        42,
+        43,
+        44
+      ],
+      "per_seed_metrics": {
+        "42": {
+          "rmse": 11.948091516086208,
+          "mae": 8.722169691209391,
+          "r2": 0.7539895352501489
+        },
+        "43": {
+          "rmse": 12.304751737248143,
+          "mae": 9.20670554157358,
+          "r2": 0.7390830987261167
+        },
+        "44": {
+          "rmse": 12.193106429958139,
+          "mae": 9.146315618094206,
+          "r2": 0.7437963987976187
+        }
+      },
+      "ensemble_metrics": {
+        "rmse": 11.73751483629055,
+        "mae": 8.725026684840238,
+        "r2": 0.762584642131574
+      },
+      "mean_rmse": 12.14864989443083,
+      "std_rmse": 0.14896065700521552
+    },
+    "drop_A_PM25_auto": {
+      "n_features": 47,
+      "seeds": [
+        42,
+        43,
+        44
+      ],
+      "per_seed_metrics": {
+        "42": {
+          "rmse": 12.966110224576312,
+          "mae": 9.668484210831869,
+          "r2": 0.710281706112954
+        },
+        "43": {
+          "rmse": 14.060473180982749,
+          "mae": 11.127374867759308,
+          "r2": 0.6593123635296726
+        },
+        "44": {
+          "rmse": 13.014472979427785,
+          "mae": 10.201956622526653,
+          "r2": 0.7081164143307161
+        }
+      },
+      "ensemble_metrics": {
+        "rmse": 13.149553008327155,
+        "mae": 10.190106343385132,
+        "r2": 0.7020259245710874
+      },
+      "mean_rmse": 13.347018794995614,
+      "std_rmse": 0.5048746442946106
+    },
+    "drop_B_co_pollutants": {
+      "n_features": 40,
+      "seeds": [
+        42,
+        43,
+        44
+      ],
+      "per_seed_metrics": {
+        "42": {
+          "rmse": 12.846169383959715,
+          "mae": 9.469157588907706,
+          "r2": 0.7156168968430813
+        },
+        "43": {
+          "rmse": 13.502303612554565,
+          "mae": 10.388703797661181,
+          "r2": 0.6858245547647039
+        },
+        "44": {
+          "rmse": 12.322499743580407,
+          "mae": 9.252909481258875,
+          "r2": 0.7383298784180331
+        }
+      },
+      "ensemble_metrics": {
+        "rmse": 12.606323720180946,
+        "mae": 9.502476623855673,
+        "r2": 0.7261369685541919
+      },
+      "mean_rmse": 12.89032424669823,
+      "std_rmse": 0.4826638107000157
+    },
+    "drop_C_weather": {
+      "n_features": 60,
+      "seeds": [
+        42,
+        43,
+        44
+      ],
+      "per_seed_metrics": {
+        "42": {
+          "rmse": 12.174056125181512,
+          "mae": 9.139827475673622,
+          "r2": 0.7445963498043022
+        },
+        "43": {
+          "rmse": 11.627295479594231,
+          "mae": 8.43893689786206,
+          "r2": 0.7670225331408231
+        },
+        "44": {
+          "rmse": 11.604061325111582,
+          "mae": 8.162024513102823,
+          "r2": 0.7679526937595279
+        }
+      },
+      "ensemble_metrics": {
+        "rmse": 11.629389456526777,
+        "mae": 8.435859658678629,
+        "r2": 0.7669386110677964
+      },
+      "mean_rmse": 11.801804309962442,
+      "std_rmse": 0.26339263079295444
+    },
+    "drop_D_temporal_derived": {
+      "n_features": 60,
+      "seeds": [
+        42,
+        43,
+        44
+      ],
+      "per_seed_metrics": {
+        "42": {
+          "rmse": 10.794417464288305,
+          "mae": 7.5554933945782885,
+          "r2": 0.7992040631062509
+        },
+        "43": {
+          "rmse": 11.12657547837325,
+          "mae": 7.766379391783293,
+          "r2": 0.7866564402068845
+        },
+        "44": {
+          "rmse": 11.40032971569401,
+          "mae": 8.111390910903514,
+          "r2": 0.7760292395181946
+        }
+      },
+      "ensemble_metrics": {
+        "rmse": 10.930883482974114,
+        "mae": 7.6762874622898964,
+        "r2": 0.7940949346361375
+      },
+      "mean_rmse": 11.10710755278519,
+      "std_rmse": 0.24774538568983726
+    }
+  }
+}

@@ -101,12 +101,21 @@ def parse_ckpt(path):
     return out
 
 
+# 生产模型已弃用这些特征（见 mindspore_mlp.py DROPPED_FEATURES，消融结论），
+# 复现预测时必须同步剔除，否则与 checkpoint 输入维度不一致。
+DROPPED_FEATURES = {
+    "month_sin", "month_cos", "doy_sin", "doy_cos",
+    "is_weekend", "is_heating_season",
+    "ventilation_proxy", "humidity_temp_interaction", "precip_wind_interaction",
+}
+
+
 # ---------------------- 数据与预测 ----------------------
 def load_context(root):
     result_dir = root / "results"
     res = json.loads((result_dir / "mindspore_mlp_results.json").read_text(encoding="utf-8"))
     meta = json.loads((root / "data/output/feature_meta.json").read_text(encoding="utf-8"))
-    feats = meta["feature_cols"]
+    feats = [c for c in meta["feature_cols"] if c not in DROPPED_FEATURES]
     with (root / "data/output/feature_table_chengdu.csv").open(encoding="utf-8-sig", newline="") as f:
         rows = list(csv.DictReader(f))
     n = len(rows)
